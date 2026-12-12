@@ -34,7 +34,7 @@ row-level security to superusers, so connecting as `postgres` would remove compa
 | --- | --- |
 | API | `cd backend && uvicorn app.main:app --reload --host 0.0.0.0` |
 | Worker | `cd backend && celery -A app.workers.celery_app worker --loglevel=info` |
-| Scheduler | `cd backend && celery -A app.workers.celery_app beat --loglevel=info` (retries and push) |
+| Scheduler | `cd backend && celery -A app.workers.celery_app beat --loglevel=info` (retries, push and automations) |
 | Web | `pnpm dev:web`, then open http://localhost:5173 |
 | Mobile | `pnpm dev:mobile` |
 

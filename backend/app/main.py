@@ -14,6 +14,7 @@ from app.modules.notifications.router import router as notifications_router
 from app.modules.parties.router import customers as customers_router
 from app.modules.parties.router import vendors as vendors_router
 from app.modules.system.router import router as system_router
+from app.modules.workflows.router import router as workflows_router
 
 API_PREFIX = "/api/v1"
 
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
         document_settings_router,
         email_router,
         notifications_router,
+        workflows_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

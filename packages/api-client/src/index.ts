@@ -28,10 +28,17 @@ export type EmailLogOut = Schemas['LogOut'];
 export type EmailAccountOut = Schemas['AccountOut'];
 export type AccountIn = Schemas['AccountIn'];
 export type NotificationOut = Schemas['NotificationOut'];
+export type WorkflowOut = Schemas['WorkflowOut'];
+export type WorkflowDefinition = Schemas['Definition'];
+export type WorkflowTrigger = Schemas['Trigger'];
+export type WorkflowCondition = Schemas['Condition'];
+export type WorkflowAction = Schemas['Action'];
+export type ExecutionOut = Schemas['ExecutionOut'];
 export type DocType = DocumentSummary['doc_type'];
 export type DocStatus = DocumentSummary['status'];
 
 export { DOC_TYPES, STATUS_LABELS, formatMoney } from './documents';
+export { ACTIONS, TRIGGERS, actionsFor, describeTrigger, isTimed, newAction } from './workflows';
 
 export class ApiError extends Error {
   constructor(

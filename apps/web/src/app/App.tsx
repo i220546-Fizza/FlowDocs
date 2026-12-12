@@ -23,6 +23,8 @@ import { PartiesPage } from '../features/parties/PartiesPage';
 import { ActivityPage } from '../features/settings/ActivityPage';
 import { CompanyPage } from '../features/settings/CompanyPage';
 import { UsersPage } from '../features/settings/UsersPage';
+import { BuilderPage } from '../features/workflows/BuilderPage';
+import { WorkflowsPage } from '../features/workflows/WorkflowsPage';
 import { AppShell } from './AppShell';
 import { AuthProvider, useAuth } from './auth';
 
@@ -64,6 +66,9 @@ export function AppRoutes() {
           </Route>
         ))}
         <Route path="/email" element={<Guard permission="email.send"><EmailPage /></Guard>} />
+        <Route path="/workflows" element={<Guard permission="workflows.view"><WorkflowsPage /></Guard>} />
+        <Route path="/workflows/new" element={<Guard permission="workflows.manage"><BuilderPage /></Guard>} />
+        <Route path="/workflows/:id" element={<Guard permission="workflows.manage"><BuilderPage /></Guard>} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/documents" element={<Guard permission="documents.view"><DocumentsPage key="all" /></Guard>} />
         <Route path="/documents/:id" element={<Guard permission="documents.view"><DocumentPage /></Guard>} />
