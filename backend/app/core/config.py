@@ -9,6 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 DEV_DATABASE_URL = "postgresql+psycopg://flowdocs:flowdocs@localhost:5432/flowdocs"
+DEV_ENCRYPTION_KEY = "local-development-only-encryption-key"  # noqa: S105
 DEV_SECRET_KEY = "local-development-only-secret-not-for-deployment"  # noqa: S105
 
 
@@ -34,6 +35,10 @@ class Settings(BaseSettings):
     """Uploaded files. Deployments must point this at persistent, backed-up storage."""
     public_api_url: str = "http://localhost:8000"
     mail_outbox_dir: str | None = None
+    encryption_key: str = DEV_ENCRYPTION_KEY
+    """Encrypts stored mail passwords and tokens. Changing it disconnects email accounts."""
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
     """Local and test only: unsent emails are written here."""
 
     @property
@@ -50,6 +55,10 @@ class Settings(BaseSettings):
             raise ValueError("Wildcard CORS origins are not allowed outside local development")
         if self.secret_key == DEV_SECRET_KEY or len(self.secret_key) < 32:
             raise ValueError("FLOWDOCS_SECRET_KEY must be a new value of at least 32 characters")
+        if self.encryption_key == DEV_ENCRYPTION_KEY or len(self.encryption_key) < 32:
+            raise ValueError(
+                "FLOWDOCS_ENCRYPTION_KEY must be a new value of at least 32 characters"
+            )
         if not self.smtp_host:
             raise ValueError("FLOWDOCS_SMTP_HOST is required to send invitations and reset links")
         if not self.public_web_url.startswith("https://"):

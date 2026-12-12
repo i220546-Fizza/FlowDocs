@@ -34,6 +34,7 @@ row-level security to superusers, so connecting as `postgres` would remove compa
 | --- | --- |
 | API | `cd backend && uvicorn app.main:app --reload --host 0.0.0.0` |
 | Worker | `cd backend && celery -A app.workers.celery_app worker --loglevel=info` |
+| Scheduler | `cd backend && celery -A app.workers.celery_app beat --loglevel=info` (retries and push) |
 | Web | `pnpm dev:web`, then open http://localhost:5173 |
 | Mobile | `pnpm dev:mobile` |
 
@@ -80,3 +81,14 @@ public https address of the API, which PDF links use. For phone testing set it t
 
 PDFs use the built-in Helvetica font, so text in Urdu, Arabic and other non-Latin scripts does not
 print yet.
+
+## Email
+
+Document emails are queued and sent by the worker, so both the worker and the scheduler must be
+running. A company sets its sending mailbox under Email, using SMTP or Gmail. "Sent" means the mail
+server accepted the message; it does not prove that it reached the inbox.
+
+Gmail needs a Google Cloud OAuth web client with the redirect address
+`<FLOWDOCS_PUBLIC_API_URL>/api/v1/email/google/callback` and the `gmail.send` scope. Google must
+verify the app before people outside your test users can connect. This has not been tried against a
+real Google account.

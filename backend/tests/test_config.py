@@ -38,6 +38,7 @@ def test_deployment_requires_safe_account_settings(override, message):
         "cors_origins": ["https://app.example.com"],
         "secret_key": "s" * 48,
         "smtp_host": "smtp.example.com",
+        "encryption_key": "e" * 48,
         "public_web_url": "https://app.example.com",
     }
     Settings(_env_file=None, **values)
