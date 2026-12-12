@@ -15,6 +15,19 @@ export type PermissionOut = Schemas['PermissionOut'];
 export type CompanyProfile = Schemas['CompanyProfile'];
 export type SessionOut = Schemas['SessionOut'];
 export type AuditEntry = Schemas['AuditEntry'];
+export type PartyIn = Schemas['PartyIn'];
+export type PartyOut = Schemas['PartyOut'];
+export type ContactData = Schemas['ContactData'];
+export type DocumentIn = Schemas['DocumentIn'];
+export type DocumentOut = Schemas['DocumentOut'];
+export type DocumentSummary = Schemas['DocumentSummary'];
+export type TotalsOut = Schemas['TotalsOut'];
+export type TaxRateOut = Schemas['TaxRateOut'];
+export type BrandingOut = Schemas['BrandingOut'];
+export type DocType = DocumentSummary['doc_type'];
+export type DocStatus = DocumentSummary['status'];
+
+export { DOC_TYPES, STATUS_LABELS, formatMoney } from './documents';
 
 export class ApiError extends Error {
   constructor(

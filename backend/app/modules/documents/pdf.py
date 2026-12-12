@@ -63,7 +63,7 @@ def render(
         title=f"{kind.title} {document.number or 'draft'}",
         author=company.name,
     )
-    width = page.width
+    width = page.width - 12  # the frame pads 6pt on each side
 
     address = "\n".join(
         line
@@ -125,7 +125,7 @@ def render(
     head = ParagraphStyle("head", parent=BOLD, textColor=colors.white)
     head_right = ParagraphStyle("headRight", parent=head, alignment=TA_RIGHT)
     if kind.priced:
-        rows = [["#", "Description", "Qty", "Unit price", "Disc %", "Tax %", "Amount"]]
+        rows = [["#", "Description", "Qty", "Unit price", "Disc.", "Tax %", "Amount"]]
         shares = [0.05, 0.36, 0.11, 0.16, 0.08, 0.08, 0.16]
     else:
         rows = [["#", "Description", "Qty", "Unit"]]

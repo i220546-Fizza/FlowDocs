@@ -1,9 +1,12 @@
 import { unwrap, type CompanyProfile } from '@flowdocs/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useSearchParams } from 'react-router';
+
 import { api, useAuth } from '../../app/auth';
 import { useToast } from '../../components/toast';
 import { Button, Card, ErrorNote, Input, PageHeader, Skeleton, Textarea } from '../../components/ui';
+import { BrandingSettings, NumberingSettings, TaxRateSettings } from './DocumentSettings';
 
 const FIELDS: { key: keyof CompanyProfile; label: string; hint?: string }[] = [
   { key: 'name', label: 'Company name' },
@@ -17,7 +20,37 @@ const FIELDS: { key: keyof CompanyProfile; label: string; hint?: string }[] = [
   { key: 'timezone', label: 'Time zone', hint: 'For example Asia/Karachi.' },
 ];
 
+const TABS = { profile: 'Profile', branding: 'Branding', taxes: 'Tax rates', numbering: 'Numbering' } as const;
+
 export function CompanyPage() {
+  const [params, setParams] = useSearchParams();
+  const tab = (params.get('tab') ?? 'profile') as keyof typeof TABS;
+  return (
+    <>
+      <PageHeader title="Company settings" description="Used across your documents." />
+      <div role="tablist" className="mb-4 flex flex-wrap gap-1">
+        {Object.entries(TABS).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setParams(key === 'profile' ? {} : { tab: key }, { replace: true })}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${tab === key ? 'bg-primary text-on-primary' : 'hover:bg-hover'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'profile' && <Profile />}
+      {tab === 'branding' && <BrandingSettings />}
+      {tab === 'taxes' && <TaxRateSettings />}
+      {tab === 'numbering' && <NumberingSettings />}
+    </>
+  );
+}
+
+function Profile() {
   const { can, reload } = useAuth();
   const queries = useQueryClient();
   const toast = useToast();
@@ -34,7 +67,7 @@ export function CompanyPage() {
 
   return (
     <>
-      <PageHeader title="Company settings" description={editable ? 'Used across your documents.' : 'You can view these settings.'} />
+      {!editable && <p className="mb-3 text-sm text-muted">You can view these settings.</p>}
       <ErrorNote error={company.error} />
       {company.isPending && <Skeleton />}
       {company.data && (

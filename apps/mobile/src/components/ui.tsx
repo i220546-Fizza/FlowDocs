@@ -98,8 +98,44 @@ export function ErrorText({ error }: { error: unknown }) {
 }
 
 const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  chip: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   screen: { padding: spacing.md, gap: spacing.md },
   card: { borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
   input: { borderWidth: 1, borderRadius: radius.sm, padding: spacing.sm + 4, fontSize: 16, minHeight: 48 },
   button: { borderRadius: radius.sm, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md },
 });
+
+/** A row of choices, one of which is selected. */
+export function Chips<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly (readonly [T, string])[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.chips}>
+      {options.map(([key, text]) => (
+        <Pressable
+          key={key}
+          accessibilityRole="radio"
+          accessibilityLabel={text}
+          accessibilityState={{ checked: key === value }}
+          onPress={() => onChange(key)}
+          style={[
+            styles.chip,
+            { borderColor: theme.primary, backgroundColor: key === value ? theme.primary : 'transparent' },
+          ]}
+        >
+          <Text style={{ color: key === value ? theme.onPrimary : theme.text }}>{text}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
