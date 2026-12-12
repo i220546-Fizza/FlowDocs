@@ -1,12 +1,22 @@
 import os
+import secrets
 import tempfile
+from pathlib import Path
+
+from dotenv import dotenv_values
 
 # Tests use their own database and never read a developer's production values.
 os.environ["FLOWDOCS_ENVIRONMENT"] = "test"
-os.environ["FLOWDOCS_DATABASE_URL"] = os.environ.get(
-    "FLOWDOCS_TEST_DATABASE_URL",
-    "postgresql+psycopg://flowdocs:flowdocs@localhost:5432/flowdocs_test",
+# The test database address comes from the environment or your .env. Without either, it is tried
+# with no password. The keys are made up afresh for each run.
+local = dotenv_values(Path(__file__).resolve().parents[2] / ".env")
+os.environ["FLOWDOCS_DATABASE_URL"] = (
+    os.environ.get("FLOWDOCS_TEST_DATABASE_URL")
+    or local.get("FLOWDOCS_TEST_DATABASE_URL")
+    or "postgresql+psycopg://flowdocs@localhost:5432/flowdocs_test"
 )
+os.environ["FLOWDOCS_SECRET_KEY"] = secrets.token_hex(32)
+os.environ["FLOWDOCS_ENCRYPTION_KEY"] = secrets.token_hex(32)
 os.environ["FLOWDOCS_RATE_LIMIT_ENABLED"] = "false"
 os.environ["FLOWDOCS_SMTP_HOST"] = ""
 os.environ["FLOWDOCS_STORAGE_DIR"] = tempfile.mkdtemp(prefix="flowdocs-test-")
@@ -14,7 +24,6 @@ os.environ["FLOWDOCS_STORAGE_DIR"] = tempfile.mkdtemp(prefix="flowdocs-test-")
 import itertools  # noqa: E402
 import re  # noqa: E402
 from dataclasses import dataclass  # noqa: E402
-from pathlib import Path  # noqa: E402
 
 import pytest  # noqa: E402
 from alembic.config import Config  # noqa: E402

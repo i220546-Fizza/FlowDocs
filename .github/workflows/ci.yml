@@ -15,7 +15,8 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: postgres
+          # A database that exists only for this run and is reachable only from this runner.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
@@ -32,18 +33,19 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.lock
       - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - run: python scripts/check_secrets.py
       - run: pip install -c backend/requirements.lock -e "backend[dev]"
       # Row-level security does not apply to superusers, so tests use an ordinary role.
       - run: |
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
-            -c "CREATE ROLE flowdocs LOGIN PASSWORD 'flowdocs'" \
+            -c "CREATE ROLE flowdocs LOGIN" \
             -c "CREATE DATABASE flowdocs_test OWNER flowdocs"
-        env:
-          PGPASSWORD: postgres
       - run: ruff check . && ruff format --check .
         working-directory: backend
       - run: pytest -q
         working-directory: backend
+        env:
+          FLOWDOCS_TEST_DATABASE_URL: postgresql+psycopg://flowdocs@localhost:5432/flowdocs_test
 
   apps:
     runs-on: ubuntu-latest
@@ -72,7 +74,8 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: postgres
+          # A database that exists only for this run and is reachable only from this runner.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
@@ -96,11 +99,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: |
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
-            -c "CREATE ROLE flowdocs LOGIN PASSWORD 'flowdocs'" \
+            -c "CREATE ROLE flowdocs LOGIN" \
             -c "CREATE DATABASE flowdocs OWNER flowdocs"
-        env:
-          PGPASSWORD: postgres
       - run: pnpm --filter @flowdocs/web exec playwright install --with-deps chromium
+      - name: Make keys for this run only
+        run: |
+          echo "FLOWDOCS_DATABASE_URL=postgresql+psycopg://flowdocs@localhost:5432/flowdocs" >> "$GITHUB_ENV"
+          echo "FLOWDOCS_SECRET_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "FLOWDOCS_ENCRYPTION_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - run: pnpm --filter @flowdocs/web e2e
 
   containers:

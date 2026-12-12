@@ -3,14 +3,18 @@ from pydantic import ValidationError
 
 from app.core.config import Settings
 
+KEYS = {"secret_key": "s" * 48, "encryption_key": "e" * 48}
 
-def test_production_refuses_development_database():
-    with pytest.raises(ValidationError, match="FLOWDOCS_DATABASE_URL"):
-        Settings(
-            _env_file=None,
-            environment="production",
-            database_url="postgresql+psycopg://flowdocs:flowdocs@localhost:5432/flowdocs",
-        )
+
+@pytest.mark.parametrize("missing", ["database_url", "secret_key", "encryption_key"])
+def test_the_server_will_not_start_without_its_secrets(monkeypatch, missing):
+    for name in ("database_url", "secret_key", "encryption_key"):
+        monkeypatch.delenv(f"FLOWDOCS_{name.upper()}", raising=False)
+    values = {"database_url": "postgresql+psycopg://db/app", **KEYS}
+    Settings(_env_file=None, **values)
+    del values[missing]
+    with pytest.raises(ValidationError, match=missing):
+        Settings(_env_file=None, **values)
 
 
 def test_production_refuses_wildcard_cors():
@@ -20,13 +24,14 @@ def test_production_refuses_wildcard_cors():
             environment="production",
             database_url="postgresql+psycopg://u:p@db/app",
             cors_origins=["*"],
+            **KEYS,
         )
 
 
 @pytest.mark.parametrize(
     ("override", "message"),
     [
-        ({"secret_key": "short"}, "SECRET_KEY"),
+        ({"secret_key": "short"}, "secret_key"),
         ({"smtp_host": None}, "SMTP_HOST"),
         ({"public_web_url": "http://app.example.com"}, "PUBLIC_WEB_URL"),
     ],
