@@ -1,4 +1,5 @@
 import os
+import tempfile
 
 # Tests use their own database and never read a developer's production values.
 os.environ["FLOWDOCS_ENVIRONMENT"] = "test"
@@ -8,6 +9,7 @@ os.environ["FLOWDOCS_DATABASE_URL"] = os.environ.get(
 )
 os.environ["FLOWDOCS_RATE_LIMIT_ENABLED"] = "false"
 os.environ["FLOWDOCS_SMTP_HOST"] = ""
+os.environ["FLOWDOCS_STORAGE_DIR"] = tempfile.mkdtemp(prefix="flowdocs-test-")
 
 import itertools  # noqa: E402
 import re  # noqa: E402

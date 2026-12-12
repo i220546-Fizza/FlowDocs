@@ -6,13 +6,24 @@ PERMISSIONS: dict[str, str] = {
     "users.manage": "Invite, edit and disable users",
     "roles.manage": "Create and edit roles",
     "audit.view": "Read the audit log",
+    "parties.view": "See customers and vendors",
+    "parties.manage": "Add and edit customers and vendors",
+    "documents.view": "See documents and download PDFs",
+    "documents.manage": "Create and edit draft documents",
+    "documents.approve": "Approve documents",
+    "documents.void": "Void approved documents",
 }
 
 ADMIN_ROLE = "Company Admin"  # Always holds every permission and cannot be edited.
 
+_PREPARE = ["parties.view", "documents.view", "documents.manage"]
+
 DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
     ADMIN_ROLE: ("Full control of the company account", list(PERMISSIONS)),
-    "Manager": ("Approves documents and oversees the team", ["users.view", "audit.view"]),
-    "Accounts Department": ("Handles invoices and payments", []),
-    "Employee": ("Prepares documents", []),
+    "Manager": (
+        "Approves documents and oversees the team",
+        [*_PREPARE, "parties.manage", "documents.approve", "users.view", "audit.view"],
+    ),
+    "Accounts Department": ("Handles invoices and payments", [*_PREPARE, "parties.manage"]),
+    "Employee": ("Prepares documents", _PREPARE),
 }

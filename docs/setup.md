@@ -70,3 +70,13 @@ pnpm --filter @flowdocs/web e2e   # browser test; uses the local database, API a
 ```
 
 Run `pnpm --filter @flowdocs/web exec playwright install chromium` once before the browser test.
+
+## Documents and uploads
+
+Uploaded logos and signatures are stored in `var/files/`. Deployments must set
+`FLOWDOCS_STORAGE_DIR` to persistent, backed-up storage and `FLOWDOCS_PUBLIC_API_URL` to the
+public https address of the API, which PDF links use. For phone testing set it to
+`http://<your computer's IP>:8000`.
+
+PDFs use the built-in Helvetica font, so text in Urdu, Arabic and other non-Latin scripts does not
+print yet.

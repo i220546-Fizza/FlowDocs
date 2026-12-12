@@ -10,7 +10,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const show = useCallback((text: string, bad = false) => {
     const id = ++next;
-    setToasts((all) => [...all, { id, text, bad }]);
+    setToasts((all) => [...all.slice(-2), { id, text, bad }]);
     setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 5000);
   }, []);
 

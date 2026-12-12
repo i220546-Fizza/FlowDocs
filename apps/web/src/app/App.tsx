@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { DOC_TYPES, type DocType } from '@flowdocs/api-client';
 import { useState, type ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router';
 
@@ -13,6 +14,10 @@ import {
   ResetPasswordPage,
 } from '../features/auth/AuthPages';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { DocumentPage } from '../features/documents/DocumentPage';
+import { DocumentsPage } from '../features/documents/DocumentsPage';
+import { EditDocumentPage, NewDocumentPage } from '../features/documents/EditorPage';
+import { PartiesPage } from '../features/parties/PartiesPage';
 import { ActivityPage } from '../features/settings/ActivityPage';
 import { CompanyPage } from '../features/settings/CompanyPage';
 import { UsersPage } from '../features/settings/UsersPage';
@@ -48,6 +53,19 @@ export function AppRoutes() {
       <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
       <Route element={<SignedIn><AppShell /></SignedIn>}>
         <Route index element={<DashboardPage />} />
+        {(Object.keys(DOC_TYPES) as DocType[]).map((type) => (
+          <Route key={type} path={DOC_TYPES[type].path}>
+            <Route index element={<Guard permission="documents.view"><DocumentsPage key={type} type={type} /></Guard>} />
+            {!DOC_TYPES[type].needsInvoice && (
+              <Route path="new" element={<Guard permission="documents.manage"><NewDocumentPage type={type} /></Guard>} />
+            )}
+          </Route>
+        ))}
+        <Route path="/documents" element={<Guard permission="documents.view"><DocumentsPage key="all" /></Guard>} />
+        <Route path="/documents/:id" element={<Guard permission="documents.view"><DocumentPage /></Guard>} />
+        <Route path="/documents/:id/edit" element={<Guard permission="documents.manage"><EditDocumentPage /></Guard>} />
+        <Route path="/customers" element={<Guard permission="parties.view"><PartiesPage key="customers" kind="customers" /></Guard>} />
+        <Route path="/vendors" element={<Guard permission="parties.view"><PartiesPage key="vendors" kind="vendors" /></Guard>} />
         <Route path="/settings/company" element={<CompanyPage />} />
         <Route path="/settings/users" element={<Guard permission="users.view"><UsersPage /></Guard>} />
         <Route path="/settings/activity" element={<Guard permission="audit.view"><ActivityPage /></Guard>} />
