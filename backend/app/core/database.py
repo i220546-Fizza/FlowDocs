@@ -1,15 +1,17 @@
-"""Database engine, session factory and the declarative base."""
+"""Database engine, sessions and the tenant context that row-level security reads."""
 
+import uuid
 from collections.abc import Iterator
+from datetime import datetime
 
-from sqlalchemy import MetaData, create_engine
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy import DateTime, MetaData, create_engine, event, func, text
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from app.core.config import get_settings
 
 # Predictable constraint names keep Alembic migrations stable.
 NAMING = {
-    "ix": "ix_%(column_0_label)s",
+    "ix": "ix_%(table_name)s_%(column_0_N_name)s",
     "uq": "uq_%(table_name)s_%(column_0_N_name)s",
     "ck": "ck_%(table_name)s_%(constraint_name)s",
     "fk": "fk_%(table_name)s_%(column_0_N_name)s_%(referred_table_name)s",
@@ -19,6 +21,15 @@ NAMING = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING)
+    type_annotation_map = {datetime: DateTime(timezone=True)}
+
+
+class Record:
+    """Columns every table has."""
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
 
 engine = create_engine(
@@ -29,6 +40,34 @@ engine = create_engine(
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
+@event.listens_for(Session, "after_begin")
+def apply_tenant_context(session: Session, _transaction, connection) -> None:
+    """Set for each transaction, so nothing leaks between requests on a pooled connection."""
+    connection.execute(
+        text(
+            "SELECT set_config('app.company_id', :company, true),"
+            " set_config('app.system', :system, true)"
+        ),
+        {
+            "company": str(session.info.get("company_id") or ""),
+            "system": "on" if session.info.get("system") else "off",
+        },
+    )
+
+
+def set_tenant(session: Session, company_id: uuid.UUID) -> None:
+    """Restrict a session to one company. Ends the current transaction to apply it."""
+    session.commit()
+    session.info.clear()
+    session.info["company_id"] = company_id
+
+
 def get_session() -> Iterator[Session]:
     with SessionLocal() as session:
+        yield session
+
+
+def get_system_session() -> Iterator[Session]:
+    """Sees every company. Only for sign-in flows, which run before a company is known."""
+    with SessionLocal(info={"system": True}) as session:
         yield session

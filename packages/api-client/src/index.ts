@@ -1,24 +1,47 @@
 /** Typed client for the FlowDocs API, used by web and mobile. */
-import createClient, { type ClientOptions } from 'openapi-fetch';
+import type { components } from './schema';
 
-import type { components, paths } from './schema';
+export { createApiClient, type ApiClient } from './client';
+export { createSession } from './session';
 
-export type Readiness = components['schemas']['Readiness'];
+type Schemas = components['schemas'];
+export type Readiness = Schemas['Readiness'];
+export type Me = Schemas['Me'];
+export type TokenResponse = Schemas['TokenResponse'];
+export type UserOut = Schemas['UserOut'];
+export type RoleOut = Schemas['RoleOut'];
+export type InvitationOut = Schemas['InvitationOut'];
+export type PermissionOut = Schemas['PermissionOut'];
+export type CompanyProfile = Schemas['CompanyProfile'];
+export type SessionOut = Schemas['SessionOut'];
+export type AuditEntry = Schemas['AuditEntry'];
 
-export function createApiClient(baseUrl: string, options: Omit<ClientOptions, 'baseUrl'> = {}) {
-  return createClient<paths>({ ...options, baseUrl });
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly fields: { field: string; message: string }[] = [],
+  ) {
+    super(message);
+  }
 }
 
-export type ApiClient = ReturnType<typeof createApiClient>;
-
-export class ApiUnreachableError extends Error {}
-
-/** A 503 still carries a readiness body, so it is returned instead of thrown. */
-export async function getReadiness(client: ApiClient): Promise<Readiness> {
-  const { data, error } = await client.GET('/api/v1/health/ready', {
-    signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
-  });
-  const body = data ?? error;
-  if (body && typeof body === 'object' && 'database' in body) return body as Readiness;
-  throw new ApiUnreachableError('The FlowDocs API did not answer as expected.');
+/** Turns an openapi-fetch result into data, or throws an ApiError with the server's message. */
+export async function unwrap<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<T> {
+  let result;
+  try {
+    result = await call;
+  } catch {
+    throw new ApiError('Cannot reach the server. Check your connection and try again.', 0);
+  }
+  const { data, error, response } = result;
+  if (response.ok) return data as T;
+  const problem = (error ?? {}) as { detail?: string; errors?: ApiError['fields'] };
+  const fields = problem.errors ?? [];
+  const message = fields.length
+    ? fields.map((f) => `${f.field.replace(/^body\./, '').replace(/_/g, ' ')}: ${f.message}`).join('. ')
+    : (problem.detail ?? 'Something went wrong. Please try again.');
+  throw new ApiError(message, response.status, fields);
 }

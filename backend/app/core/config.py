@@ -9,6 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 DEV_DATABASE_URL = "postgresql+psycopg://flowdocs:flowdocs@localhost:5432/flowdocs"
+DEV_SECRET_KEY = "local-development-only-secret-not-for-deployment"  # noqa: S105
 
 
 class Settings(BaseSettings):
@@ -19,6 +20,18 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     cors_origins: list[str] = ["http://localhost:5173"]
     min_mobile_version: str = "0.1.0"
+    secret_key: str = DEV_SECRET_KEY
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    public_web_url: str = "http://localhost:5173"
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    mail_from: str = "FlowDocs <no-reply@localhost>"
+    rate_limit_enabled: bool = True
+    mail_outbox_dir: str | None = None
+    """Local and test only: unsent emails are written here."""
 
     @property
     def is_deployed(self) -> bool:
@@ -32,6 +45,12 @@ class Settings(BaseSettings):
             raise ValueError("FLOWDOCS_DATABASE_URL must be set outside local development")
         if "*" in self.cors_origins:
             raise ValueError("Wildcard CORS origins are not allowed outside local development")
+        if self.secret_key == DEV_SECRET_KEY or len(self.secret_key) < 32:
+            raise ValueError("FLOWDOCS_SECRET_KEY must be a new value of at least 32 characters")
+        if not self.smtp_host:
+            raise ValueError("FLOWDOCS_SMTP_HOST is required to send invitations and reset links")
+        if not self.public_web_url.startswith("https://"):
+            raise ValueError("FLOWDOCS_PUBLIC_WEB_URL must use https")
         return self
 
 

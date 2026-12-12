@@ -15,8 +15,12 @@ ${variables(themes.light, '  ')}
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
 ${variables(themes.dark, '    ')}
   }
+}
+
+:root[data-theme='dark'] {
+${variables(themes.dark, '  ')}
 }
 `;
