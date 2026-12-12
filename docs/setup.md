@@ -25,6 +25,9 @@ pnpm install
 
 The `flowdocs` password is for local development only.
 
+The API must connect as an ordinary database role, like the one above. PostgreSQL does not apply
+row-level security to superusers, so connecting as `postgres` would remove company isolation.
+
 ## Run
 
 | What | Command |
@@ -35,6 +38,18 @@ The `flowdocs` password is for local development only.
 | Mobile | `pnpm dev:mobile` |
 
 API documentation is at http://localhost:8000/api/v1/docs.
+
+## First account
+
+Open http://localhost:5173/register. The person who creates a company is its Company Admin.
+
+Without `FLOWDOCS_SMTP_HOST`, invitation and password reset emails are not sent. Their links are
+printed in the API log. Staging and production refuse to start without SMTP, a new
+`FLOWDOCS_SECRET_KEY` and an https `FLOWDOCS_PUBLIC_WEB_URL`.
+
+In production, serve the web app and the API from the same site (for example `app.example.com`
+and `api.example.com`) so the sign-in cookie works, and run Uvicorn with `--proxy-headers` behind a
+trusted proxy so rate limits see real client addresses.
 
 ## Phone testing
 
@@ -51,4 +66,7 @@ API documentation is at http://localhost:8000/api/v1/docs.
 pnpm generate     # after any API or design token change (backend venv must be active)
 pnpm typecheck && pnpm test && pnpm build
 cd backend && ruff check . && pytest
+pnpm --filter @flowdocs/web e2e   # browser test; uses the local database, API and web ports
 ```
+
+Run `pnpm --filter @flowdocs/web exec playwright install chromium` once before the browser test.

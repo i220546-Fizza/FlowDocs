@@ -24,3 +24,8 @@ celerybeat-schedule*
 *.mobileprovision
 google-services.json
 GoogleService-Info.plist
+
+# End-to-end test output
+apps/web/.outbox/
+apps/web/e2e/.shots/
+apps/web/test-results/

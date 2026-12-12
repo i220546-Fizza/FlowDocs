@@ -3,6 +3,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.modules.company.router import router as company_router
+from app.modules.identity.admin_router import router as identity_admin_router
+from app.modules.identity.auth_router import router as auth_router
 from app.modules.system.router import router as system_router
 
 API_PREFIX = "/api/v1"
@@ -23,10 +26,11 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-FlowDocs-Client"],
     )
     register_error_handlers(app)
-    app.include_router(system_router, prefix=API_PREFIX)
+    for router in (system_router, auth_router, identity_admin_router, company_router):
+        app.include_router(router, prefix=API_PREFIX)
     return app
 
 

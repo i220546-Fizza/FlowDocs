@@ -1,0 +1,105 @@
+import { Building2, Home, LogOut, Menu, Moon, ScrollText, Sun, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
+
+import { useAuth } from './auth';
+
+export type NavItem = { to: string; label: string; icon: LucideIcon; permission?: string };
+
+export const NAV: NavItem[] = [
+  { to: '/', label: 'Dashboard', icon: Home },
+  { to: '/settings/company', label: 'Company settings', icon: Building2 },
+  { to: '/settings/users', label: 'Users and roles', icon: Users, permission: 'users.view' },
+  { to: '/settings/activity', label: 'Activity log', icon: ScrollText, permission: 'audit.view' },
+  { to: '/account', label: 'My account', icon: UserRound },
+];
+
+function readTheme() {
+  try {
+    return localStorage.getItem('flowdocs-theme');
+  } catch {
+    return null;
+  }
+}
+
+function useThemeToggle() {
+  const [theme, setTheme] = useState(() => {
+    const saved = readTheme() ?? (matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = saved;
+    return saved;
+  });
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem('flowdocs-theme', next);
+    } catch {
+      // Storage can be blocked; the choice then lasts until reload.
+    }
+    setTheme(next);
+  };
+  return { theme, toggle };
+}
+
+export function AppShell() {
+  const { user, can, signOut } = useAuth();
+  const [open, setOpen] = useState(false);
+  const { theme, toggle } = useThemeToggle();
+  const location = useLocation();
+  const items = NAV.filter((item) => !item.permission || can(item.permission));
+
+  return (
+    <div className="min-h-screen md:flex">
+      {open && <div className="fixed inset-0 z-20 bg-black/40 md:hidden" onClick={() => setOpen(false)} />}
+      <nav
+        aria-label="Main"
+        className={`fixed inset-y-0 left-0 z-30 flex w-60 flex-col bg-sidebar text-on-sidebar transition-transform md:sticky md:top-0 md:h-screen md:w-16 md:translate-x-0 lg:w-60 ${open ? '' : 'max-md:-translate-x-full max-md:invisible'}`}
+      >
+        <p className="px-5 py-5 text-xl font-semibold md:px-0 md:text-center lg:px-5 lg:text-left">
+          <span className="hidden md:inline lg:hidden">F</span>
+          <span className="md:hidden lg:inline">FlowDocs</span>
+        </p>
+        <ul className="flex-1 space-y-1 overflow-y-auto px-2">
+          {items.map(({ to, label, icon: Icon }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                end={to === '/'}
+                title={label}
+                onClick={() => setOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm md:justify-center lg:justify-start ${isActive ? 'bg-white/15 font-semibold' : 'opacity-80 hover:bg-white/10'}`
+                }
+              >
+                <Icon size={18} aria-hidden />
+                <span className="md:sr-only lg:not-sr-only">{label}</span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="min-w-0 flex-1">
+        <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3">
+          <button type="button" aria-label="Open menu" className="rounded p-1.5 hover:bg-hover md:hidden" onClick={() => setOpen(true)}>
+            <Menu size={20} />
+          </button>
+          <p className="min-w-0 flex-1 truncate text-sm font-medium">{user?.company_name}</p>
+          <button type="button" onClick={toggle} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} className="rounded p-2 hover:bg-hover">
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+          <div className="text-right text-xs max-sm:hidden">
+            <p className="font-medium">{user?.name}</p>
+            <p className="text-muted">{user?.roles.map((r) => r.name).join(', ')}</p>
+          </div>
+          <button type="button" onClick={() => void signOut()} aria-label="Sign out" className="rounded p-2 hover:bg-hover">
+            <LogOut size={18} />
+          </button>
+        </header>
+        <main className="mx-auto max-w-6xl p-4 sm:p-6" key={location.pathname}>
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

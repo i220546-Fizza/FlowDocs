@@ -1,0 +1,30 @@
+import { Link } from 'expo-router';
+
+import { Button, Card, Label, Screen } from '../../components/ui';
+import { useAuth } from '../../lib/auth';
+
+export function MoreScreen() {
+  const { user, can, signOut } = useAuth();
+  return (
+    <Screen>
+      <Card>
+        <Label bold>{user?.name}</Label>
+        <Label muted>{user?.email}</Label>
+      </Card>
+      <Card>
+        <Link href="/more/company">
+          <Label>Company profile</Label>
+        </Link>
+        {can('users.view') && (
+          <Link href="/more/users">
+            <Label>Users and roles</Label>
+          </Link>
+        )}
+        <Link href="/more/devices">
+          <Label>Signed-in devices</Label>
+        </Link>
+      </Card>
+      <Button title="Sign out" quiet onPress={() => void signOut()} />
+    </Screen>
+  );
+}

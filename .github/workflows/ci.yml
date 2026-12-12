@@ -15,12 +15,10 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: flowdocs
-          POSTGRES_PASSWORD: flowdocs
-          POSTGRES_DB: flowdocs_test
+          POSTGRES_PASSWORD: postgres
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U flowdocs" --health-interval 5s --health-retries 10
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
       redis:
         image: redis:7
         ports: ['6379:6379']
@@ -34,6 +32,13 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.lock
       - run: pip install -c backend/requirements.lock -e "backend[dev]"
+      # Row-level security does not apply to superusers, so tests use an ordinary role.
+      - run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE flowdocs LOGIN PASSWORD 'flowdocs'" \
+            -c "CREATE DATABASE flowdocs_test OWNER flowdocs"
+        env:
+          PGPASSWORD: postgres
       - run: ruff check . && ruff format --check .
         working-directory: backend
       - run: pytest -q
@@ -58,3 +63,39 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install -c backend/requirements.lock -e backend
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE flowdocs LOGIN PASSWORD 'flowdocs'" \
+            -c "CREATE DATABASE flowdocs OWNER flowdocs"
+        env:
+          PGPASSWORD: postgres
+      - run: pnpm --filter @flowdocs/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @flowdocs/web e2e

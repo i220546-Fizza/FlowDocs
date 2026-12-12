@@ -6,9 +6,20 @@
     "orientation": "default",
     "scheme": "flowdocs",
     "userInterfaceStyle": "automatic",
-    "ios": { "bundleIdentifier": "app.flowdocs.mobile", "supportsTablet": true },
-    "android": { "package": "app.flowdocs.mobile" },
-    "plugins": ["expo-router"],
-    "experiments": { "typedRoutes": true }
+    "ios": {
+      "bundleIdentifier": "app.flowdocs.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.flowdocs.mobile"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

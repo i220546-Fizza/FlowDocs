@@ -3,8 +3,11 @@
 Business document management and workflow automation: a web app, Android and iOS apps, and one
 FastAPI backend on PostgreSQL.
 
-**Status: milestone 0 (project setup).** The apps show a live system status screen. No business
-features exist yet.
+**Status: milestone 1 (foundation).** Companies can sign up, sign in, manage their profile, invite
+colleagues, control access with roles and review an activity log. Documents, email, workflows and
+payments are not built yet.
+
+Not yet verified: the mobile app on a real device, and delivery through a real mail server.
 
 | Folder | Contents |
 | --- | --- |

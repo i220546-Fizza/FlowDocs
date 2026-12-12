@@ -21,3 +21,25 @@ def test_production_refuses_wildcard_cors():
             database_url="postgresql+psycopg://u:p@db/app",
             cors_origins=["*"],
         )
+
+
+@pytest.mark.parametrize(
+    ("override", "message"),
+    [
+        ({"secret_key": "short"}, "SECRET_KEY"),
+        ({"smtp_host": None}, "SMTP_HOST"),
+        ({"public_web_url": "http://app.example.com"}, "PUBLIC_WEB_URL"),
+    ],
+)
+def test_deployment_requires_safe_account_settings(override, message):
+    values = {
+        "environment": "production",
+        "database_url": "postgresql+psycopg://u:p@db/x",
+        "cors_origins": ["https://app.example.com"],
+        "secret_key": "s" * 48,
+        "smtp_host": "smtp.example.com",
+        "public_web_url": "https://app.example.com",
+    }
+    Settings(_env_file=None, **values)
+    with pytest.raises(ValueError, match=message):
+        Settings(_env_file=None, **values | override)

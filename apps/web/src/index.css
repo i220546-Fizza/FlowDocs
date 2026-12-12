@@ -11,10 +11,26 @@
   --color-sidebar: var(--fd-sidebar);
   --color-on-sidebar: var(--fd-on-sidebar);
   --color-danger: var(--fd-danger);
+  --color-line: color-mix(in srgb, var(--fd-text) 12%, transparent);
+  --color-hover: color-mix(in srgb, var(--fd-text) 5%, transparent);
 }
 
 body {
   background: var(--fd-background);
   color: var(--fd-text);
   font-family: Inter, system-ui, sans-serif;
+}
+
+.input {
+  width: 100%;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--fd-surface);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--fd-primary);
+  outline-offset: 2px;
 }
