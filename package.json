@@ -1,0 +1,14 @@
+{
+  "name": "flowdocs",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev:web": "pnpm --filter @flowdocs/web dev",
+    "dev:mobile": "pnpm --filter @flowdocs/mobile start",
+    "generate": "python scripts/export_openapi.py && pnpm --filter @flowdocs/api-client generate && pnpm --filter @flowdocs/design-tokens generate",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm --filter @flowdocs/web build && pnpm --filter @flowdocs/mobile bundle"
+  }
+}

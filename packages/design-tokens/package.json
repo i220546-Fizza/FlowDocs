@@ -1,0 +1,13 @@
+{
+  "name": "@flowdocs/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./theme.css": "./theme.css" },
+  "scripts": {
+    "generate": "node scripts/generate-css.ts",
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "~6.0.3" }
+}
