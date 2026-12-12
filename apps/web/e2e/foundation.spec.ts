@@ -98,6 +98,8 @@ test('a company is set up, a colleague joins, and access follows the role', asyn
   await page.goto(await emailedPath(owner));
   await page.getByLabel('New password').fill(`${PASSWORD}-2`);
   await page.getByRole('button', { name: 'Change password' }).click();
+  // The sign-in link is always there, so wait for the change itself before following it.
+  await expect(page.getByRole('status')).toContainText('password has been changed');
   await page.getByRole('link', { name: 'Go to sign in' }).click();
   await page.getByLabel('Email').fill(owner);
   await page.getByLabel('Password').fill(`${PASSWORD}-2`);
