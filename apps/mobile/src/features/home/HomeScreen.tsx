@@ -24,6 +24,11 @@ export function HomeScreen() {
 
   return (
     <Screen>
+      {(user?.access === 'lapsed' || user?.access === 'suspended') && (
+        <Card>
+          <Label bold>This account is read-only.</Label>
+        </Card>
+      )}
       <Label bold>Welcome, {user?.name}</Label>
       <Label muted>{user?.company_name}</Label>
       <ErrorText error={dashboard.error} />

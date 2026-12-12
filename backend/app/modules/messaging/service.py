@@ -136,6 +136,9 @@ def deliver(company_id: uuid.UUID, log_id: uuid.UUID) -> str | None:
 
         retry = False
         try:
+            company = db.get_one(Company, company_id)
+            if company.closed_at or company.suspended_at:
+                raise providers.SendError("This company account is not active.", retry=False)
             account = db.get(EmailAccount, company_id)
             if not account:
                 raise providers.SendError("No sending email account is set up.", retry=False)

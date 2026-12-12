@@ -13,9 +13,21 @@ from sqlalchemy.orm import Session
 from app.core.database import SessionLocal
 from app.core.permissions import ADMIN_ROLE, PERMISSIONS
 from app.core.security import read_access_token
+from app.modules.billing import access
+from app.modules.company.models import Company
 from app.modules.identity.models import AuthSession, User
 
 bearer = HTTPBearer(auto_error=False)
+
+# Still allowed when an account is read-only, so people can sign out, pay, leave or be told things.
+ALWAYS_ALLOWED = (
+    "/api/v1/auth/",
+    "/api/v1/billing",
+    "/api/v1/company/close",
+    "/api/v1/notifications",
+    "/api/v1/devices",
+    "/api/v1/platform",
+)
 
 
 def permissions_of(user: User) -> set[str]:
@@ -62,6 +74,12 @@ def current_context(
         )
         if not user or not user.is_active or not live:
             raise unauthorized()
+        company = db.get_one(Company, claims["cid"])
+        if company.closed_at:
+            raise unauthorized()
+        changes = request.method not in ("GET", "HEAD", "OPTIONS")
+        if changes and not request.url.path.startswith(ALWAYS_ALLOWED):
+            access.ensure_writable(company)
         yield Context(
             db=db,
             user=user,

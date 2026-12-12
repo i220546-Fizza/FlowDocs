@@ -1,21 +1,26 @@
+import secrets
 import uuid
 from datetime import timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core import ratelimit, security
+from app.core import ratelimit, secrets_box, security, totp
 from app.core.config import get_settings
 from app.core.database import get_system_session
 from app.core.mail import send_system_mail
+from app.core.permissions import ADMIN_ROLE
 from app.modules.audit import service as audit
+from app.modules.billing import access
+from app.modules.company.models import Company
 from app.modules.identity import service
 from app.modules.identity.deps import Context, current_context
 from app.modules.identity.models import (
     AuthSession,
     Invitation,
     PasswordReset,
+    Role,
     User,
     UserRole,
 )
@@ -25,12 +30,18 @@ from app.modules.identity.schemas import (
     Login,
     Me,
     Message,
+    MfaCode,
+    MfaDisable,
+    MfaSetup,
+    PasswordCheck,
+    RecoveryCodes,
     Refresh,
     ResetPassword,
     SessionOut,
     SignUp,
     TokenResponse,
 )
+from app.modules.notifications.models import Device, Notification, PushOptOut
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -86,7 +97,7 @@ def login(
 ):
     ratelimit.check(f"login-account:{body.email.lower()}", 10, 300)
     ip = request.client.host if request.client else None
-    user = service.authenticate(db, body.email, body.password, ip)
+    user = service.authenticate(db, body.email, body.password, ip, body.code)
     tokens = service.start_session(db, user, body.client, body.device_name)
     return deliver(response, tokens, body.client)
 
@@ -203,6 +214,7 @@ def accept_invitation(
     )
     if not invitation or invitation.accepted_at or invitation.expires_at <= service.now():
         raise HTTPException(400, "This invitation is invalid or has expired.")
+    access.ensure_writable(db.get_one(Company, invitation.company_id))
     if db.scalar(select(User.id).where(User.email == invitation.email)):
         raise HTTPException(409, "An account with this email already exists.")
     user = User(
@@ -264,3 +276,96 @@ def revoke_session(session_id: uuid.UUID, context: Context = Depends(current_con
         raise HTTPException(404, "Session not found.")
     service.revoke_family(context.db, family)
     context.db.commit()
+
+
+def confirm_password(context: Context, password: str) -> None:
+    ratelimit.check(f"confirm:{context.user.id}", 10, 900)
+    if not security.verify_password(context.user.password_hash, password):
+        raise HTTPException(403, "That password is not right.")
+
+
+def record_own(context: Context, action: str) -> None:
+    audit.record(
+        context.db,
+        context.company_id,
+        context.user.id,
+        action,
+        "user",
+        context.user.id,
+        context.ip,
+    )
+
+
+@router.post("/mfa/setup", response_model=MfaSetup, operation_id="setupMfa")
+def setup_mfa(body: PasswordCheck, context: Context = Depends(current_context)):
+    confirm_password(context, body.password)
+    if context.user.mfa_enabled:
+        raise HTTPException(409, "Two-step sign-in is already on.")
+    secret = totp.new_secret()
+    context.user.mfa_secret = secrets_box.seal(secret)
+    context.db.commit()
+    return MfaSetup(secret=secret, uri=totp.uri(secret, context.user.email))
+
+
+@router.post("/mfa/enable", response_model=RecoveryCodes, operation_id="enableMfa")
+def enable_mfa(body: MfaCode, context: Context = Depends(current_context)):
+    ratelimit.check(f"mfa:{context.user.id}", 10, 900)
+    user = context.user
+    secret = secrets_box.open_sealed(user.mfa_secret or "")
+    step = totp.verify(secret, body.code.replace(" ", "")) if secret else None
+    if user.mfa_enabled or not step:
+        raise HTTPException(400, "That code is not right. Try the newest one.")
+    codes = [secrets.token_hex(5) for _ in range(8)]
+    user.mfa_enabled, user.mfa_last_step = True, step
+    user.mfa_recovery = [security.hash_token(c) for c in codes]
+    service.revoke_user(context.db, user.id, keep_family=context.session_id)
+    record_own(context, "auth.mfa_enabled")
+    context.db.commit()
+    return RecoveryCodes(codes=codes)
+
+
+@router.post("/mfa/disable", status_code=204, operation_id="disableMfa")
+def disable_mfa(body: MfaDisable, context: Context = Depends(current_context)):
+    confirm_password(context, body.password)
+    user = context.user
+    if not user.mfa_enabled or not service.use_code(user, body.code):
+        raise HTTPException(400, "That code is not right. Try the newest one.")
+    user.mfa_enabled, user.mfa_secret, user.mfa_recovery = False, None, []
+    record_own(context, "auth.mfa_disabled")
+    context.db.commit()
+
+
+@router.post("/account/delete", status_code=204, operation_id="deleteAccount")
+def delete_account(
+    body: PasswordCheck, response: Response, context: Context = Depends(current_context)
+):
+    """Removes the person. Records they made stay, under the name "Deleted user"."""
+    confirm_password(context, body.password)
+    db, user = context.db, context.user
+    db.execute(select(Company.id).where(Company.id == context.company_id).with_for_update())
+    other_admin = db.scalar(
+        select(User.id)
+        .join(UserRole, UserRole.user_id == User.id)
+        .join(Role, Role.id == UserRole.role_id)
+        .where(User.id != user.id, User.is_active, Role.is_system, Role.name == ADMIN_ROLE)
+        .limit(1)
+    )
+    is_admin = any(r.is_system and r.name == ADMIN_ROLE for r in user.roles)
+    if is_admin and not other_admin:
+        raise HTTPException(
+            409,
+            "You are the only Company Admin. Make someone else an admin, or close the company.",
+        )
+    record_own(context, "user.deleted")
+    service.revoke_user(db, user.id)
+    for model in (UserRole, Device, Notification, PushOptOut, PasswordReset):
+        db.execute(delete(model).where(model.user_id == user.id))
+    db.execute(delete(Invitation).where(Invitation.email == user.email))
+    user.email = f"deleted-{user.id}@deleted.invalid"
+    user.name = "Deleted user"
+    user.password_hash = security.hash_password(secrets.token_urlsafe(32))
+    user.is_active, user.is_operator = False, False
+    user.mfa_enabled, user.mfa_secret, user.mfa_recovery = False, None, []
+    user.deleted_at = service.now()
+    db.commit()
+    response.delete_cookie(COOKIE, path=COOKIE_PATH)

@@ -19,7 +19,9 @@ def problem(status: int, detail: str, **extra: object) -> JSONResponse:
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
-        response = problem(exc.status_code, str(exc.detail))
+        code = getattr(exc, "code", None)
+        extra = {"code": code} if code else {}
+        response = problem(exc.status_code, str(exc.detail), **extra)
         response.headers.update(exc.headers or {})
         return response
 

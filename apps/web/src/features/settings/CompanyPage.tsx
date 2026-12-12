@@ -7,6 +7,7 @@ import { api, useAuth } from '../../app/auth';
 import { useToast } from '../../components/toast';
 import { Button, Card, ErrorNote, Input, PageHeader, Skeleton, Textarea } from '../../components/ui';
 import { BrandingSettings, NumberingSettings, TaxRateSettings } from './DocumentSettings';
+import { YourData } from './YourData';
 
 const FIELDS: { key: keyof CompanyProfile; label: string; hint?: string }[] = [
   { key: 'name', label: 'Company name' },
@@ -20,16 +21,17 @@ const FIELDS: { key: keyof CompanyProfile; label: string; hint?: string }[] = [
   { key: 'timezone', label: 'Time zone', hint: 'For example Asia/Karachi.' },
 ];
 
-const TABS = { profile: 'Profile', branding: 'Branding', taxes: 'Tax rates', numbering: 'Numbering' } as const;
+const TABS = { profile: 'Profile', branding: 'Branding', taxes: 'Tax rates', numbering: 'Numbering', data: 'Your data' } as const;
 
 export function CompanyPage() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') ?? 'profile') as keyof typeof TABS;
+  const isAdmin = useAuth().user?.roles.some((r) => r.name === 'Company Admin') ?? false;
   return (
     <>
       <PageHeader title="Company settings" description="Used across your documents." />
       <div role="tablist" className="mb-4 flex flex-wrap gap-1">
-        {Object.entries(TABS).map(([key, label]) => (
+        {Object.entries(TABS).filter(([key]) => key !== 'data' || isAdmin).map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -46,6 +48,7 @@ export function CompanyPage() {
       {tab === 'branding' && <BrandingSettings />}
       {tab === 'taxes' && <TaxRateSettings />}
       {tab === 'numbering' && <NumberingSettings />}
+      {tab === 'data' && <YourData />}
     </>
   );
 }

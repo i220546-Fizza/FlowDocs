@@ -25,6 +25,8 @@ import { CompanyPage } from '../features/settings/CompanyPage';
 import { UsersPage } from '../features/settings/UsersPage';
 import { BuilderPage } from '../features/workflows/BuilderPage';
 import { WorkflowsPage } from '../features/workflows/WorkflowsPage';
+import { BillingPage } from '../features/billing/BillingPage';
+import { PlatformPage } from '../features/platform/PlatformPage';
 import { ReviewPage } from '../features/intake/ReviewPage';
 import { StoragePage } from '../features/intake/StoragePage';
 import { CustomerPage } from '../features/parties/CustomerPage';
@@ -88,6 +90,8 @@ export function AppRoutes() {
         <Route path="/settings/company" element={<CompanyPage />} />
         <Route path="/settings/users" element={<Guard permission="users.view"><UsersPage /></Guard>} />
         <Route path="/settings/activity" element={<Guard permission="audit.view"><ActivityPage /></Guard>} />
+        <Route path="/settings/billing" element={<Guard permission="company.manage"><BillingPage /></Guard>} />
+        <Route path="/platform" element={<PlatformPage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="*" element={<EmptyState title="Page not found" action={<Link to="/" className="underline">Go to the dashboard</Link>} />} />
       </Route>

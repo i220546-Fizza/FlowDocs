@@ -1,11 +1,20 @@
 """Customers and vendors share one set of routes, registered once for each."""
 
+import csv
+import io
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StringConstraints,
+    ValidationError,
+)
 from sqlalchemy import func, or_, select
 
 from app.modules.audit import service as audit
@@ -52,6 +61,42 @@ class PartyPage(BaseModel):
     total: int
 
 
+MAX_IMPORT_BYTES = 1024 * 1024
+MAX_IMPORT_ROWS = 2000
+IMPORT_COLUMNS = [name for name in PartyIn.model_fields if name != "contacts"]
+
+
+class RowError(BaseModel):
+    row: int
+    message: str
+
+
+class ImportResult(BaseModel):
+    added: int
+    """How many were added, or would be when only checking."""
+    skipped: list[str]
+    """Names that already exist."""
+    errors: list[RowError]
+
+
+def read_rows(upload: UploadFile) -> list[dict[str, str]]:
+    data = upload.file.read(MAX_IMPORT_BYTES + 1)
+    if len(data) > MAX_IMPORT_BYTES:
+        raise HTTPException(413, "The file must be 1 MB or smaller.")
+    try:
+        reader = csv.DictReader(io.StringIO(data.decode("utf-8-sig")))
+        columns = [(c or "").strip().lower().replace(" ", "_") for c in reader.fieldnames or []]
+        reader.fieldnames = columns
+        rows = list(reader)
+    except (UnicodeDecodeError, csv.Error) as error:
+        raise HTTPException(422, "Save the file as CSV (UTF-8) and try again.") from error
+    if "name" not in columns:
+        raise HTTPException(422, "The first line must name the columns, including 'name'.")
+    if len(rows) > MAX_IMPORT_ROWS:
+        raise HTTPException(422, f"Import at most {MAX_IMPORT_ROWS} rows at a time.")
+    return rows
+
+
 def like(term: str) -> str:
     """Search text is matched literally, so % and _ are not wildcards."""
     escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -89,6 +134,58 @@ def build(model: type[Customer] | type[Vendor], path: str, one: str, many: str) 
         context.db.commit()
         context.db.refresh(party)
         return party
+
+    @router.post("/import", response_model=ImportResult, operation_id=f"import{many}")
+    def import_parties(
+        file: UploadFile = File(),
+        dry_run: bool = True,
+        context: Context = Depends(require("parties.manage")),
+    ):
+        """All or nothing: with any bad row, nothing is added."""
+        db = context.db
+        known = {name.casefold() for name in db.scalars(select(model.name))}
+        skipped: list[str] = []
+        errors: list[RowError] = []
+        ready: list[PartyIn] = []
+        # Row 1 is the header line, as a spreadsheet numbers it.
+        for number, row in enumerate(read_rows(file), start=2):
+            values = {c: (row.get(c) or "").strip() for c in IMPORT_COLUMNS}
+            # A leading apostrophe is how our own export protects spreadsheet programs.
+            values = {
+                c: v[1:] if v[:2] in ("'=", "'+", "'-", "'@") else v for c, v in values.items()
+            }
+            if not any(values.values()):
+                continue
+            try:
+                party = PartyIn(**values)
+            except ValidationError as error:
+                first = error.errors()[0]
+                errors.append(RowError(row=number, message=f"{first['loc'][0]}: {first['msg']}"))
+                continue
+            if party.name.casefold() in known:
+                skipped.append(party.name)
+                continue
+            known.add(party.name.casefold())
+            ready.append(party)
+        if not dry_run and not errors and ready:
+            db.add_all(
+                model(company_id=context.company_id, **p.model_dump(exclude={"contacts"}))
+                for p in ready
+            )
+            audit.record(
+                db,
+                context.company_id,
+                context.user.id,
+                f"{label}.imported",
+                label,
+                None,
+                context.ip,
+                count=len(ready),
+            )
+            db.commit()
+        return ImportResult(
+            added=0 if errors else len(ready), skipped=skipped[:100], errors=errors[:100]
+        )
 
     @router.get("", response_model=PartyPage, operation_id=f"list{many}")
     def list_parties(

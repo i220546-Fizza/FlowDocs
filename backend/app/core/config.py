@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_username: str | None = None
     smtp_password: str | None = None
+    billing_enabled: bool = False
+    """Off until the operator has set up plans. When off, nothing is limited or locked."""
+    trial_days: int = 14
+    close_grace_days: int = 30
     mail_from: str = "FlowDocs <no-reply@localhost>"
     rate_limit_enabled: bool = True
     storage_dir: str = str(Path(__file__).resolve().parents[3] / "var" / "files")

@@ -1,3 +1,7 @@
+import uuid
+from datetime import datetime
+
+from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, Record
@@ -16,3 +20,7 @@ class Company(Record, Base):
     country: Mapped[str] = mapped_column(default="Pakistan")
     currency: Mapped[str] = mapped_column(default="PKR")
     timezone: Mapped[str] = mapped_column(default="Asia/Karachi")
+    plan_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("plans.id"))
+    paid_until: Mapped[datetime | None]
+    suspended_at: Mapped[datetime | None]
+    closed_at: Mapped[datetime | None]

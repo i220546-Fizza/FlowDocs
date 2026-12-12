@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, aliased
 
 from app.core.database import SessionLocal
 from app.modules.audit import service as audit
+from app.modules.billing import access
 from app.modules.company.models import Company
 from app.modules.documents import pdf_source
 from app.modules.documents.models import Approval, Document, DocumentEvent
@@ -77,7 +78,11 @@ def start(
 
 
 def enabled_workflows(db: Session, company_id: uuid.UUID | None = None):
-    query = select(Workflow).where(Workflow.enabled, Workflow.archived_at.is_(None))
+    query = (
+        select(Workflow)
+        .join(Company, Company.id == Workflow.company_id)
+        .where(Workflow.enabled, Workflow.archived_at.is_(None), *access.working_companies())
+    )
     if company_id:
         query = query.where(Workflow.company_id == company_id)
     return [(w, current_version(db, w)) for w in db.scalars(query)]

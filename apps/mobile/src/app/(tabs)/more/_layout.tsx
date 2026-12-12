@@ -24,6 +24,7 @@ export default function MoreLayout() {
       <Stack.Screen name="vendors" options={{ title: 'Vendors' }} />
       <Stack.Screen name="company" options={{ title: 'Company profile' }} />
       <Stack.Screen name="users" options={{ title: 'Users and roles' }} />
+      <Stack.Screen name="account" options={{ title: 'My account' }} />
       <Stack.Screen name="devices" options={{ title: 'Signed-in devices' }} />
     </Stack>
   );

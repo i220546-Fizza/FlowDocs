@@ -1,6 +1,7 @@
 """Imports every model so that Alembic and relationship lookups see them all."""
 
 from app.modules.audit.models import AuditLog
+from app.modules.billing.models import PaymentClaim, Plan, PlatformSettings
 from app.modules.company.models import Company
 from app.modules.documents.models import (
     Approval,
@@ -38,6 +39,9 @@ from app.modules.workflows.models import (
 
 __all__ = [
     "Allocation",
+    "PaymentClaim",
+    "Plan",
+    "PlatformSettings",
     "Payment",
     "Approval",
     "InboundAddress",
