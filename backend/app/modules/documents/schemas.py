@@ -113,6 +113,10 @@ class Version(BaseModel):
     version: int
 
 
+class RejectIn(Version):
+    comment: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+
+
 class Convert(BaseModel):
     doc_type: DocType
 

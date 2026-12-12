@@ -78,7 +78,7 @@ def event(context: Context, document: Document, action: str, **data: object) -> 
 
 
 def require_draft(document: Document) -> None:
-    if document.lifecycle != "draft":
+    if document.lifecycle not in ("draft", "rejected"):
         raise HTTPException(409, "Only draft documents can be changed.")
 
 
@@ -233,11 +233,14 @@ def refresh_balance(context: Context, invoice_id: uuid.UUID) -> None:
 
 
 def approve(context: Context, document_id: uuid.UUID, version: int) -> Document:
+    from app.modules.documents import approvals  # approvals builds on this module
+
     document = get(context, document_id, lock=True)
     if document.lifecycle == "approved" and document.version == version:
         return document  # a repeated tap on Approve changes nothing
     require_version(document, version)
-    require_draft(document)
+    if document.lifecycle not in ("draft", "pending_approval"):
+        raise HTTPException(409, "Only drafts and documents awaiting approval can be approved.")
     if KINDS[document.doc_type].priced and document.total <= 0:
         raise HTTPException(409, "A document with a zero total cannot be approved.")
     document.number = take_number(context, document)
@@ -246,6 +249,7 @@ def approve(context: Context, document_id: uuid.UUID, version: int) -> Document:
     context.db.flush()
     if document.doc_type == "credit_note":
         refresh_balance(context, document.source_id)
+    approvals.close(context, document, "approved")
     event(context, document, "approved", number=document.number, total=str(document.total))
     context.db.commit()
     context.db.refresh(document)

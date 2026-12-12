@@ -12,6 +12,9 @@ export function MoreScreen() {
         <Label muted>{user?.email}</Label>
       </Card>
       <Card>
+        <Link href="/more/notifications">
+          <Label>Notifications</Label>
+        </Link>
         {can('parties.view') && (
           <>
             <Link href="/more/customers">

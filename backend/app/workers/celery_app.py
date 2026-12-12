@@ -12,4 +12,10 @@ celery_app.conf.update(
     result_expires=3600,
     timezone="UTC",
     imports=("app.workers.tasks",),
+    broker_connection_timeout=2,
+    broker_transport_options={"socket_connect_timeout": 2},
+    beat_schedule={
+        "send-due-emails": {"task": "email.sweep", "schedule": 60.0},
+        "push-notifications": {"task": "notifications.push", "schedule": 30.0},
+    },
 )

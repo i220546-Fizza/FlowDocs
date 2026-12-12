@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { api, useAuth } from '../../app/auth';
 import { useToast } from '../../components/toast';
 import { Button, Card, DataTable, ErrorNote, Modal, PageHeader, Skeleton, Textarea } from '../../components/ui';
+import { SendEmail } from '../email/SendEmail';
 import { StatusBadge } from './StatusBadge';
 
 export function DocumentPage() {
@@ -42,6 +43,7 @@ function View({ document: d }: { document: DocumentOut }) {
       if (saved.source_id) void queries.invalidateQueries({ queryKey: ['document', saved.source_id] });
       toast(message);
       setVoiding(false);
+      setRejecting(false);
       if (saved.id !== d.id) void navigate(`/documents/${saved.id}`);
     },
     onError: (error) => toast(error.message, true),
@@ -62,7 +64,10 @@ function View({ document: d }: { document: DocumentOut }) {
     }
   };
 
-  const draft = d.lifecycle === 'draft';
+  const draft = d.lifecycle === 'draft' || d.lifecycle === 'rejected';
+  const pending = d.lifecycle === 'pending_approval';
+  const [rejecting, setRejecting] = useState(false);
+  const [emailing, setEmailing] = useState(false);
   const manage = can('documents.manage');
 
   return (
@@ -74,11 +79,21 @@ function View({ document: d }: { document: DocumentOut }) {
           <>
             <Button variant="secondary" onClick={() => void openPdf()}>Open PDF</Button>
             {draft && manage && <Button variant="secondary" onClick={() => void navigate(`/documents/${d.id}/edit`)}>Edit</Button>}
-            {draft && can('documents.approve') && (
+            {d.lifecycle === 'draft' && manage && !can('documents.approve') && (
+              <Button busy={act.isPending} onClick={() => run(() => api.POST('/api/v1/documents/{document_id}/submit', { ...path, body: { version: d.version } }), 'Sent for approval.')}>
+                Submit for approval
+              </Button>
+            )}
+            {(d.lifecycle === 'draft' || pending) && can('documents.approve') && (
               <Button busy={act.isPending} onClick={() => run(() => api.POST('/api/v1/documents/{document_id}/approve', { ...path, body: { version: d.version } }), `${info.one} approved.`)}>
                 Approve
               </Button>
             )}
+            {pending && can('documents.approve') && <Button variant="danger" onClick={() => setRejecting(true)}>Reject</Button>}
+            {pending && manage && (
+              <Button variant="secondary" onClick={() => run(() => api.POST('/api/v1/documents/{document_id}/withdraw', path), 'Request withdrawn.')}>Withdraw</Button>
+            )}
+            {d.lifecycle === 'approved' && can('email.send') && <Button onClick={() => setEmailing(true)}>Email</Button>}
           </>
         }
       />
@@ -158,6 +173,22 @@ function View({ document: d }: { document: DocumentOut }) {
           </Card>
         </div>
       </div>
+      <Modal title="Reject document" open={rejecting} onClose={() => setRejecting(false)}>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const comment = String(new FormData(e.currentTarget).get('comment'));
+            run(() => api.POST('/api/v1/documents/{document_id}/reject', { ...path, body: { version: d.version, comment } }), 'Document rejected.');
+          }}
+        >
+          <Textarea label="What needs to change?" name="comment" required minLength={3} />
+          <Button type="submit" variant="danger" busy={act.isPending}>Reject</Button>
+        </form>
+      </Modal>
+      <Modal title={`Email ${info.one.toLowerCase()} ${d.number ?? ''}`} open={emailing} onClose={() => setEmailing(false)}>
+        {emailing && <SendEmail documentId={d.id} onDone={() => setEmailing(false)} />}
+      </Modal>
       <Modal title={`Void ${d.number ?? ''}`} open={voiding} onClose={() => setVoiding(false)}>
         <form
           className="space-y-3"

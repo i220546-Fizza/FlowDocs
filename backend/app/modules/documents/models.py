@@ -157,6 +157,30 @@ class DocumentEvent(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
 
 
+class Approval(Record, Base):
+    """One request to approve one version of a document."""
+
+    __tablename__ = "approvals"
+    __table_args__ = (
+        same_company_fk("document_id", "documents"),
+        Index(
+            "uq_approvals_pending",
+            "document_id",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
+    )
+
+    company_id: Mapped[uuid.UUID] = company_fk()
+    document_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    document_version: Mapped[int]
+    status: Mapped[str] = mapped_column(default="pending")
+    requested_by: Mapped[uuid.UUID]
+    decided_by: Mapped[uuid.UUID | None]
+    decided_at: Mapped[datetime | None]
+    comment: Mapped[str] = mapped_column(default="")
+
+
 class IdempotencyKey(Base):
     """A repeated create request returns the first result."""
 

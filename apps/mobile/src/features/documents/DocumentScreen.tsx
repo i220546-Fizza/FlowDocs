@@ -1,11 +1,13 @@
 import { DOC_TYPES, STATUS_LABELS, formatMoney, unwrap, type DocumentOut } from '@flowdocs/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Alert, Linking } from 'react-native';
 
-import { Button, Card, ErrorText, Label, Screen } from '../../components/ui';
+import { Button, Card, ErrorText, Field, Label, Screen } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { SendEmail } from '../email/SendEmail';
 
 export function DocumentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -45,6 +47,9 @@ function Details({ document: d }: { document: DocumentOut }) {
       await Linking.openURL(link.url);
     },
   });
+  const [comment, setComment] = useState('');
+  const open = d.lifecycle === 'draft' || d.lifecycle === 'rejected';
+  const pending = d.lifecycle === 'pending_approval';
   const approve = () =>
     Alert.alert('Approve this document?', 'It gets a number and can no longer be edited.', [
       { text: 'Cancel', style: 'cancel' },
@@ -90,16 +95,53 @@ function Details({ document: d }: { document: DocumentOut }) {
       </Card>
       <ErrorText error={act.error ?? openPdf.error} />
       <Button title="Open PDF" busy={openPdf.isPending} onPress={() => openPdf.mutate()} />
-      {d.lifecycle === 'draft' && can('documents.approve') && (
+      {d.lifecycle === 'draft' && can('documents.manage') && !can('documents.approve') && (
+        <Button
+          title="Submit for approval"
+          busy={act.isPending}
+          onPress={() =>
+            act.mutate(() =>
+              unwrap(
+                api.POST('/api/v1/documents/{document_id}/submit', {
+                  ...path,
+                  body: { version: d.version },
+                }),
+              ),
+            )
+          }
+        />
+      )}
+      {(d.lifecycle === 'draft' || pending) && can('documents.approve') && (
         <Button title="Approve" busy={act.isPending} onPress={approve} />
       )}
-      {d.lifecycle === 'draft' && can('documents.manage') && (
+      {pending && can('documents.approve') && (
+        <Card>
+          <Field label="Reason for rejecting" value={comment} onChangeText={setComment} />
+          <Button
+            quiet
+            title="Reject"
+            onPress={() =>
+              comment.trim().length >= 3 &&
+              act.mutate(() =>
+                unwrap(
+                  api.POST('/api/v1/documents/{document_id}/reject', {
+                    ...path,
+                    body: { version: d.version, comment: comment.trim() },
+                  }),
+                ),
+              )
+            }
+          />
+        </Card>
+      )}
+      {open && can('documents.manage') && (
         <Button
           quiet
           title="Edit"
           onPress={() => router.push({ pathname: '/documents/edit', params: { id: d.id } })}
         />
       )}
+      {d.lifecycle === 'approved' && can('email.send') && <SendEmail documentId={d.id} />}
       {can('documents.manage') &&
         d.converts_to.map((type) => (
           <Button

@@ -24,6 +24,10 @@ export type DocumentSummary = Schemas['DocumentSummary'];
 export type TotalsOut = Schemas['TotalsOut'];
 export type TaxRateOut = Schemas['TaxRateOut'];
 export type BrandingOut = Schemas['BrandingOut'];
+export type EmailLogOut = Schemas['LogOut'];
+export type EmailAccountOut = Schemas['AccountOut'];
+export type AccountIn = Schemas['AccountIn'];
+export type NotificationOut = Schemas['NotificationOut'];
 export type DocType = DocumentSummary['doc_type'];
 export type DocStatus = DocumentSummary['status'];
 

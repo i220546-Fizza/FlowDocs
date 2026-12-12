@@ -26,6 +26,10 @@ from alembic import command  # noqa: E402
 from app.core import mail  # noqa: E402
 from app.core.database import Base, engine  # noqa: E402
 from app.main import app as api  # noqa: E402
+from app.workers.celery_app import celery_app  # noqa: E402
+
+# Tests call delivery directly, so queued jobs must not reach a developer's running worker.
+celery_app.conf.update(broker_url="memory://", result_backend="cache+memory://")
 
 ALEMBIC = Path(__file__).resolve().parents[1] / "alembic.ini"
 PASSWORD = "correct-horse-battery"

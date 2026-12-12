@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { renewTokens, revokeAndClear, setSignedOutHandler, storeTokens } from './api';
+import { registerForPush } from './push';
 
 export type AuthStatus = 'loading' | 'offline' | 'signedOut' | 'signedIn';
 
@@ -45,6 +46,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setState({ status: 'offline', user: null });
     }
   }, []);
+
+  useEffect(() => {
+    if (state.status === 'signedIn') void registerForPush();
+  }, [state.status]);
 
   useEffect(() => {
     setSignedOutHandler(clear);

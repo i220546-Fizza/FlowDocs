@@ -8,9 +8,8 @@ from sqlalchemy import and_, func, or_, select
 
 from app.core.config import get_settings
 from app.core.database import SessionLocal
-from app.modules.company.models import Company
-from app.modules.documents import money, pdf, service
-from app.modules.documents.models import Branding, Document, DocumentEvent
+from app.modules.documents import approvals, money, pdf_source, service
+from app.modules.documents.models import Document, DocumentEvent
 from app.modules.documents.schemas import (
     Convert,
     DocumentIn,
@@ -22,14 +21,13 @@ from app.modules.documents.schemas import (
     ItemOut,
     PdfLink,
     PreviewIn,
+    RejectIn,
     Status,
     TotalsOut,
     Version,
     VoidIn,
 )
 from app.modules.documents.types import KINDS, DocType
-from app.modules.files import storage
-from app.modules.files.models import StoredFile
 from app.modules.identity.deps import Context, require
 from app.modules.identity.models import User
 from app.modules.parties.models import Customer, Vendor
@@ -57,12 +55,6 @@ def summary(document: Document, party_name: str, today: date) -> dict:
     }
 
 
-def party_of(context: Context, document: Document) -> Customer | Vendor:
-    if document.customer_id:
-        return context.db.get_one(Customer, document.customer_id)
-    return context.db.get_one(Vendor, document.vendor_id)
-
-
 def detail(context: Context, document: Document) -> DocumentOut:
     today = service.company_today(context.db, context.company_id)
     source = context.db.get(Document, document.source_id) if document.source_id else None
@@ -74,7 +66,7 @@ def detail(context: Context, document: Document) -> DocumentOut:
         or (document.lifecycle == "draft" and not KINDS[t].needs_invoice)
     ]
     return DocumentOut(
-        **summary(document, party_of(context, document).name, today),
+        **summary(document, pdf_source.party_of(context.db, document).name, today),
         customer_id=document.customer_id,
         vendor_id=document.vendor_id,
         source_id=document.source_id,
@@ -203,6 +195,7 @@ def update_document(
     data = DocumentIn.model_validate(body.model_dump(exclude={"version"}))
     before = str(document.total)
     service.apply(context, document, data)
+    document.lifecycle = "draft"  # an edited rejected document starts again
     document.version += 1
     context.db.flush()
     service.event(context, document, "updated", total_before=before, total=str(document.total))
@@ -218,6 +211,31 @@ def approve_document(
     context: Context = Depends(require("documents.approve")),
 ):
     return detail(context, service.approve(context, document_id, body.version))
+
+
+@router.post("/{document_id}/submit", response_model=DocumentOut, operation_id="submitDocument")
+def submit_document(
+    document_id: uuid.UUID,
+    body: Version,
+    context: Context = Depends(require("documents.manage")),
+):
+    return detail(context, approvals.submit(context, document_id, body.version))
+
+
+@router.post("/{document_id}/withdraw", response_model=DocumentOut, operation_id="withdrawDocument")
+def withdraw_document(
+    document_id: uuid.UUID, context: Context = Depends(require("documents.manage"))
+):
+    return detail(context, approvals.withdraw(context, document_id))
+
+
+@router.post("/{document_id}/reject", response_model=DocumentOut, operation_id="rejectDocument")
+def reject_document(
+    document_id: uuid.UUID,
+    body: RejectIn,
+    context: Context = Depends(require("documents.approve")),
+):
+    return detail(context, approvals.reject(context, document_id, body.version, body.comment))
 
 
 @router.post("/{document_id}/void", response_model=DocumentOut, operation_id="voidDocument")
@@ -352,11 +370,6 @@ def pdf_link(document_id: uuid.UUID, context: Context = Depends(require("documen
     )
 
 
-def stored(db, file_id: uuid.UUID | None) -> bytes | None:
-    record = db.get(StoredFile, file_id) if file_id else None
-    return storage.read(record.storage_key) if record else None
-
-
 @public.get("/pdf", operation_id="downloadPdf", response_class=Response)
 def download_pdf(token: str = Query(max_length=1000)):
     try:
@@ -375,23 +388,7 @@ def download_pdf(token: str = Query(max_length=1000)):
         document = db.get(Document, document_id)
         if not document:
             raise HTTPException(404, "Document not found.")
-        party = (
-            db.get_one(Customer, document.customer_id)
-            if document.customer_id
-            else db.get_one(Vendor, document.vendor_id)
-        )
-        branding = db.get(Branding, company_id)
-        source = db.get(Document, document.source_id) if document.source_id else None
-        data = pdf.render(
-            document,
-            db.get_one(Company, company_id),
-            party,
-            branding,
-            stored(db, branding.logo_file_id) if branding else None,
-            stored(db, branding.signature_file_id) if branding else None,
-            source.number if source else None,
-        )
-        name = f"{document.number or 'draft'}.pdf"
+        data, name = pdf_source.render_document(db, document)
     return Response(
         data,
         media_type="application/pdf",

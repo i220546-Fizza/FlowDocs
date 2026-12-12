@@ -119,7 +119,7 @@ function Editor({ type, existing }: { type: DocType; existing?: DocumentOut }) {
   };
   const party = parties.data?.items.find((p) => p.id === partyId);
 
-  if (existing && existing.lifecycle !== 'draft') {
+  if (existing && existing.lifecycle !== 'draft' && existing.lifecycle !== 'rejected') {
     return <ErrorNote error={new Error('Only draft documents can be changed.')} />;
   }
 

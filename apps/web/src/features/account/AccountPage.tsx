@@ -42,6 +42,32 @@ export function AccountPage() {
           />
         )}
       </Card>
+      <PushPreferences />
     </>
+  );
+}
+
+function PushPreferences() {
+  const queries = useQueryClient();
+  const toast = useToast();
+  const preferences = useQuery({ queryKey: ['preferences'], queryFn: () => unwrap(api.GET('/api/v1/notification-preferences')) });
+  const set = useMutation({
+    mutationFn: (v: { kind: string; push: boolean }) =>
+      unwrap(api.PUT('/api/v1/notification-preferences/{kind}', { params: { path: { kind: v.kind } }, body: { push: v.push } })),
+    onSuccess: () => void queries.invalidateQueries({ queryKey: ['preferences'] }),
+    onError: (error) => toast(error.message, true),
+  });
+  return (
+    <Card className="mt-4">
+      <h2 className="mb-1 font-semibold">Phone notifications</h2>
+      <p className="mb-2 text-sm text-muted">Everything also appears under the bell.</p>
+      <ErrorNote error={preferences.error} />
+      {preferences.data?.map((p) => (
+        <label key={p.kind} className="flex items-center gap-2 py-1 text-sm">
+          <input type="checkbox" checked={p.push} onChange={(e) => set.mutate({ kind: p.kind, push: e.target.checked })} />
+          {p.label}
+        </label>
+      ))}
+    </Card>
   );
 }

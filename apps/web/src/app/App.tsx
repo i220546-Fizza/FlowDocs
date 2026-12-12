@@ -17,6 +17,8 @@ import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { DocumentPage } from '../features/documents/DocumentPage';
 import { DocumentsPage } from '../features/documents/DocumentsPage';
 import { EditDocumentPage, NewDocumentPage } from '../features/documents/EditorPage';
+import { EmailPage } from '../features/email/EmailPage';
+import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { PartiesPage } from '../features/parties/PartiesPage';
 import { ActivityPage } from '../features/settings/ActivityPage';
 import { CompanyPage } from '../features/settings/CompanyPage';
@@ -61,6 +63,8 @@ export function AppRoutes() {
             )}
           </Route>
         ))}
+        <Route path="/email" element={<Guard permission="email.send"><EmailPage /></Guard>} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/documents" element={<Guard permission="documents.view"><DocumentsPage key="all" /></Guard>} />
         <Route path="/documents/:id" element={<Guard permission="documents.view"><DocumentPage /></Guard>} />
         <Route path="/documents/:id/edit" element={<Guard permission="documents.manage"><EditDocumentPage /></Guard>} />

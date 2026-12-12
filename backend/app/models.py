@@ -3,6 +3,7 @@
 from app.modules.audit.models import AuditLog
 from app.modules.company.models import Company
 from app.modules.documents.models import (
+    Approval,
     Branding,
     Document,
     DocumentEvent,
@@ -22,9 +23,18 @@ from app.modules.identity.models import (
     User,
     UserRole,
 )
+from app.modules.messaging.models import EmailAccount, EmailLog, EmailTemplate
+from app.modules.notifications.models import Device, Notification, PushOptOut
 from app.modules.parties.models import Contact, Customer, Vendor
 
 __all__ = [
+    "Approval",
+    "Device",
+    "EmailAccount",
+    "EmailLog",
+    "EmailTemplate",
+    "Notification",
+    "PushOptOut",
     "AuditLog",
     "AuthSession",
     "Branding",
