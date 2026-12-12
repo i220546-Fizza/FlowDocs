@@ -48,8 +48,15 @@ ACCOUNT = {
 @pytest.fixture
 def ready(owner, smtp):
     assert owner.put("/email/account", json=ACCOUNT).status_code == 200
+    send_by_hand_only(owner)
     customer = party(owner, email="ap@bright.example")
     return approve(owner, create(owner, body(customer)))
+
+
+def send_by_hand_only(account):
+    """These tests are about emails somebody chooses to send, not the one approval sends."""
+    rules = account.get("/email/rules").json() | {"invoice_auto_send": False}
+    assert account.put("/email/rules", json=rules).status_code == 200
 
 
 def send(account, document, key=None, **extra):

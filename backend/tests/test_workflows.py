@@ -11,7 +11,7 @@ from app.modules.workflows import engine
 from app.modules.workflows.examples import EXAMPLES
 from app.modules.workflows.models import Workflow
 from tests.test_documents import approve, body, create, party
-from tests.test_email import ACCOUNT, logs, smtp  # noqa: F401  (smtp is a fixture)
+from tests.test_email import ACCOUNT, logs, send_by_hand_only, smtp  # noqa: F401  (smtp is a fixture)
 
 APPROVAL = {
     "trigger": {"type": "document.created", "doc_type": "invoice"},
@@ -88,6 +88,7 @@ def test_switched_off_workflows_ignore_events_even_after_switching_on(owner):
 
 
 def test_approved_invoice_is_emailed_and_failures_can_be_retried(owner, smtp):  # noqa: F811
+    send_by_hand_only(owner)  # the workflow is what sends here
     workflow(owner, example("email-on-approval"))
     customer = party(owner, email="ap@bright.example")
     document = approve(owner, create(owner, body(customer)))
@@ -105,8 +106,20 @@ def test_approved_invoice_is_emailed_and_failures_can_be_retried(owner, smtp):  
     assert status(owner, document) == "sent"
 
 
+def test_a_workflow_does_not_email_again_what_approval_sent(owner, smtp):  # noqa: F811
+    assert owner.put("/email/account", json=ACCOUNT).status_code == 200
+    workflow(owner, example("email-on-approval"))
+    approve(owner, create(owner, body(party(owner, email="ap@bright.example"))))
+    work()
+    for log in logs(owner):
+        messaging.deliver(uuid.UUID(owner.user["company_id"]), uuid.UUID(log["id"]))
+
+    assert len(smtp.messages) == 1 and len(logs(owner)) == 1
+
+
 def sent_document(account, doc_type="invoice", **extra):
     assert account.put("/email/account", json=ACCOUNT).status_code == 200
+    send_by_hand_only(account)
     customer = party(account, email="ap@bright.example")
     document = approve(account, create(account, body(customer, doc_type=doc_type, **extra)))
     change(account, Document, delivery="sent")

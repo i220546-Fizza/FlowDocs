@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, Record
@@ -24,3 +24,8 @@ class Company(Record, Base):
     paid_until: Mapped[datetime | None]
     suspended_at: Mapped[datetime | None]
     closed_at: Mapped[datetime | None]
+    # When invoices and quotations need approval, and whether approving emails them.
+    invoice_needs_approval: Mapped[bool] = mapped_column(server_default=text("true"))
+    quotation_needs_approval: Mapped[bool] = mapped_column(server_default=text("true"))
+    invoice_auto_send: Mapped[bool] = mapped_column(server_default=text("true"))
+    quotation_auto_send: Mapped[bool] = mapped_column(server_default=text("false"))

@@ -27,6 +27,7 @@ export type BrandingOut = Schemas['BrandingOut'];
 export type EmailLogOut = Schemas['LogOut'];
 export type EmailAccountOut = Schemas['AccountOut'];
 export type AccountIn = Schemas['AccountIn'];
+export type SendingRules = Schemas['SendingRules'];
 export type NotificationOut = Schemas['NotificationOut'];
 export type WorkflowOut = Schemas['WorkflowOut'];
 export type WorkflowDefinition = Schemas['Definition'];

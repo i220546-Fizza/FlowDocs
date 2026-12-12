@@ -2477,6 +2477,65 @@
         }
       }
     },
+    "/api/v1/documents/{document_id}/send": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Send Document",
+        "description": "Approve and email a draft: an approver's action, unless the company needs no approval.",
+        "operationId": "sendDocument",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Version"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/{document_id}/submit": {
       "post": {
         "tags": [
@@ -3591,6 +3650,103 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/email/account/test": {
+      "post": {
+        "tags": [
+          "email"
+        ],
+        "summary": "Test Account",
+        "description": "Sends a short message to the person asking, and says at once what happened.",
+        "operationId": "testEmailAccount",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/email/rules": {
+      "get": {
+        "tags": [
+          "email"
+        ],
+        "summary": "Get Rules",
+        "operationId": "getSendingRules",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendingRules"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "email"
+        ],
+        "summary": "Save Rules",
+        "operationId": "saveSendingRules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendingRules"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendingRules"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -7782,6 +7938,11 @@
             },
             "type": "array",
             "title": "Converts To"
+          },
+          "email_notice": {
+            "type": "string",
+            "title": "Email Notice",
+            "default": ""
           }
         },
         "type": "object",
@@ -10432,6 +10593,34 @@
         ],
         "title": "SendIn"
       },
+      "SendingRules": {
+        "properties": {
+          "invoice_needs_approval": {
+            "type": "boolean",
+            "title": "Invoice Needs Approval"
+          },
+          "invoice_auto_send": {
+            "type": "boolean",
+            "title": "Invoice Auto Send"
+          },
+          "quotation_needs_approval": {
+            "type": "boolean",
+            "title": "Quotation Needs Approval"
+          },
+          "quotation_auto_send": {
+            "type": "boolean",
+            "title": "Quotation Auto Send"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invoice_needs_approval",
+          "invoice_auto_send",
+          "quotation_needs_approval",
+          "quotation_auto_send"
+        ],
+        "title": "SendingRules"
+      },
       "SessionOut": {
         "properties": {
           "id": {
@@ -10790,6 +10979,24 @@
           "body"
         ],
         "title": "TemplateData"
+      },
+      "TestResult": {
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "title": "Sent"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent",
+          "detail"
+        ],
+        "title": "TestResult"
       },
       "TokenResponse": {
         "properties": {

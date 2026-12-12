@@ -261,6 +261,15 @@ def email_party(db, document, action: Action, execution, workflow, version, posi
     trigger = version.definition["trigger"]["type"]
     if trigger.startswith("invoice.") and (document.payment == "paid" or document.balance <= 0):
         return "skipped", "The invoice has been paid.", None
+    if trigger.endswith(".approved") and db.scalar(
+        select(EmailLog.id)
+        .where(
+            EmailLog.document_id == document.id,
+            EmailLog.idempotency_key.startswith(f"auto:{document.id}:"),
+        )
+        .limit(1)
+    ):
+        return "skipped", "It was already emailed when it was approved.", None
     account = db.get(EmailAccount, document.company_id)
     if not account:
         raise ActionError("No sending email account is set up.")

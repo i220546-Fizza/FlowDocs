@@ -114,7 +114,7 @@ def record_on_document(db: Session, log: EmailLog, delivered: bool) -> None:
     )
 
 
-def deliver(company_id: uuid.UUID, log_id: uuid.UUID) -> str | None:
+def deliver(company_id: uuid.UUID, log_id: uuid.UUID, retries: bool = True) -> str | None:
     """Sends one queued email. Returns its new status, or None if it was not due."""
     now = datetime.now(UTC)
     with SessionLocal(info={"company_id": company_id}) as db:
@@ -156,7 +156,7 @@ def deliver(company_id: uuid.UUID, log_id: uuid.UUID) -> str | None:
             db.commit()
             return log.status
 
-        if retry and log.attempts <= len(RETRY_MINUTES):
+        if retry and retries and log.attempts <= len(RETRY_MINUTES):
             log.status = "queued"
             log.next_attempt_at = now + timedelta(minutes=RETRY_MINUTES[log.attempts - 1])
         else:

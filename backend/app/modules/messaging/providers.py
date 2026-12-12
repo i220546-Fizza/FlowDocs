@@ -16,6 +16,10 @@ from app.modules.messaging.models import EmailAccount
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - an address
 GMAIL_SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
 SMTP_PORTS = {25, 465, 587, 2525}
+GMAIL_HINT = (
+    " Gmail needs an App Password (Google Account, Security, 2-Step Verification, App passwords),"
+    " not your normal password, with your full Gmail address as the username."
+)
 
 
 class SendError(Exception):
@@ -61,7 +65,10 @@ def send_smtp(account: EmailAccount, message: EmailMessage) -> None:
         if refused:
             raise SendError(f"Refused for: {', '.join(refused)}", retry=False)
     except smtplib.SMTPAuthenticationError as error:
-        raise SendError("The mail server rejected the username or password.", False) from error
+        hint = GMAIL_HINT if account.host.lower() == "smtp.gmail.com" else ""
+        raise SendError(
+            f"The mail server rejected the username or password.{hint}", False
+        ) from error
     except smtplib.SMTPRecipientsRefused as error:
         raise SendError("The mail server refused every recipient.", False) from error
     except smtplib.SMTPResponseException as error:

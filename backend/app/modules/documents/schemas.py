@@ -110,6 +110,8 @@ class DocumentOut(DocumentSummary):
     approved_at: datetime | None
     items: list[ItemOut]
     converts_to: list[DocType]
+    email_notice: str = ""
+    """Set by approve and send when the document could not be queued for email."""
 
 
 class DocumentPage(BaseModel):

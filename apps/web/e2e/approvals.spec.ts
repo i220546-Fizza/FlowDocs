@@ -68,13 +68,21 @@ test('an employee submits, the owner approves and the invoice is emailed', async
   await page.getByRole('button', { name: 'Approve' }).click();
   await expect(page.getByRole('heading', { name: /Invoice INV-\d{4}-0001/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Email', exact: true }).click();
-  await expect(page.getByLabel('To')).toHaveValue('accounts@bright.example');
-  await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.getByText('Email queued.')).toBeVisible();
+  // Approving emailed it; the real worker hands the message to the local mail server.
+  await expect(page.getByText('Accepted by mail server')).toBeVisible({ timeout: 20_000 });
+
+  // A quotation is only sent when somebody chooses to.
+  await page.goto('/quotations/new');
+  await page.getByLabel('Customer').selectOption({ label: 'Bright Foods' });
+  await page.getByLabel('Item 1 description').fill('Sample rolls');
+  await page.getByLabel('Item 1 unit price').fill('100');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('This has not been emailed.')).toBeVisible();
+  await page.getByRole('button', { name: 'Send quotation' }).click();
+  await expect(page.getByText('Accepted by mail server')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('link', { name: 'Email', exact: true }).click();
   // The real worker hands the message to the local mail server.
-  await expect(page.getByRole('cell', { name: 'Accepted by mail server' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('cell', { name: 'Accepted by mail server' })).toHaveCount(2);
   await page.screenshot({ path: 'e2e/.shots/email-log.png' });
 
   await clerk.getByRole('link', { name: /Notifications/ }).click();
