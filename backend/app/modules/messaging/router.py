@@ -70,6 +70,7 @@ class SendIn(BaseModel):
     document_id: uuid.UUID
     to: Addresses = Field(min_length=1)
     cc: Addresses = Field(default_factory=list)
+    bcc: Addresses = Field(default_factory=list)
     subject: Line
     body: Body
 
@@ -89,6 +90,7 @@ class LogOut(BaseModel):
     document_id: uuid.UUID | None
     recipients: list[str]
     cc: list[str]
+    bcc: list[str]
     subject: str
     status: Status
     attempts: int
@@ -229,6 +231,7 @@ def send(
         document_id=document.id,
         recipients=list(body.to),
         cc=list(body.cc),
+        bcc=list(body.bcc),
         subject=body.subject,
         body=body.body,
         next_attempt_at=datetime.now(UTC),

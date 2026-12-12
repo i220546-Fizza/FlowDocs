@@ -10,6 +10,7 @@ from app.modules.documents.router import router as documents_router
 from app.modules.documents.settings_router import router as document_settings_router
 from app.modules.identity.admin_router import router as identity_admin_router
 from app.modules.identity.auth_router import router as auth_router
+from app.modules.intake.router import router as intake_router
 from app.modules.messaging.router import router as email_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.parties.router import customers as customers_router
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
         workflows_router,
         payments_router,
         analytics_router,
+        intake_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

@@ -1330,6 +1330,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/incoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Incoming */
+        get: operations["listIncoming"];
+        put?: never;
+        /** Upload */
+        post: operations["uploadIncoming"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incoming/{incoming_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Incoming */
+        get: operations["getIncoming"];
+        /**
+         * Review
+         * @description Saves the person's corrections and files the document.
+         */
+        put: operations["reviewIncoming"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incoming/{incoming_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["downloadIncoming"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incoming/{incoming_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard */
+        post: operations["discardIncoming"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inbound-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Inbound */
+        get: operations["getInboundAddress"];
+        put?: never;
+        /** Create Inbound */
+        post: operations["createInboundAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1434,7 +1525,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "request_approval" | "email_party" | "notify";
+            type: "request_approval" | "email_party" | "notify" | "forward";
             /** Role Id */
             role_id?: string | null;
             /**
@@ -1454,6 +1545,8 @@ export interface components {
             body: string;
             /** Cc */
             cc?: string[];
+            /** Bcc */
+            bcc?: string[];
         };
         /** Activity */
         Activity: {
@@ -1537,6 +1630,14 @@ export interface components {
         };
         /** Body_uploadBrandingImage */
         Body_uploadBrandingImage: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** Body_uploadIncoming */
+        Body_uploadIncoming: {
             /**
              * File
              * Format: binary
@@ -1720,6 +1821,58 @@ export interface components {
             conditions?: components["schemas"]["Condition"][];
             /** Actions */
             actions: components["schemas"]["Action"][];
+        };
+        /** Detail */
+        Detail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Filename */
+            filename: string;
+            /** Source */
+            source: string;
+            /** Sender */
+            sender: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "processing" | "needs_review" | "filed" | "discarded" | "failed";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "invoice" | "quotation" | "purchase_order" | "delivery_note" | "receipt" | "credit_note" | "other";
+            /** Vendor Name */
+            vendor_name: string | null;
+            /** Number */
+            number: string | null;
+            /** Total */
+            total: string | null;
+            /** Currency */
+            currency: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Content Type */
+            content_type: string;
+            /** Vendor Id */
+            vendor_id: string | null;
+            fields: components["schemas"]["Fields-Output"];
+            /** Missing */
+            missing: string[];
+            /** Duplicate Of */
+            duplicate_of: string | null;
+            /** Suggested Department */
+            suggested_department: string;
+            /** Error */
+            error: string;
+            /** Text */
+            text: string;
         };
         /** DeviceIn */
         DeviceIn: {
@@ -1981,15 +2134,16 @@ export interface components {
             workflow_id: string;
             /** Workflow Name */
             workflow_name: string;
-            /**
-             * Document Id
-             * Format: uuid
-             */
-            document_id: string;
+            /** Document Id */
+            document_id: string | null;
+            /** Incoming Id */
+            incoming_id: string | null;
             /** Document Number */
             document_number: string | null;
             /** Doc Type */
             doc_type: string;
+            /** Filename */
+            filename: string | null;
             /**
              * Status
              * @enum {string}
@@ -2014,6 +2168,40 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Fields */
+        "Fields-Input": {
+            /** Vendor Name */
+            vendor_name?: string | null;
+            /** Number */
+            number?: string | null;
+            /** Issue Date */
+            issue_date?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Total */
+            total?: number | string | null;
+            /** Tax */
+            tax?: number | string | null;
+        };
+        /** Fields */
+        "Fields-Output": {
+            /** Vendor Name */
+            vendor_name?: string | null;
+            /** Number */
+            number?: string | null;
+            /** Issue Date */
+            issue_date?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Total */
+            total?: string | null;
+            /** Tax */
+            tax?: string | null;
+        };
         /** ForgotPassword */
         ForgotPassword: {
             /**
@@ -2035,6 +2223,13 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** InboundOut */
+        InboundOut: {
+            /** Configured */
+            configured: boolean;
+            /** Token */
+            token?: string | null;
         };
         /** InvitationOut */
         InvitationOut: {
@@ -2145,6 +2340,8 @@ export interface components {
             recipients: string[];
             /** Cc */
             cc: string[];
+            /** Bcc */
+            bcc: string[];
             /** Subject */
             subject: string;
             /**
@@ -2297,6 +2494,13 @@ export interface components {
             total: string;
             /** Overdue */
             overdue: string;
+        };
+        /** Page */
+        Page: {
+            /** Items */
+            items: components["schemas"]["Summary"][];
+            /** Total */
+            total: number;
         };
         /** PartyIn */
         PartyIn: {
@@ -2585,6 +2789,17 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** ReviewIn */
+        ReviewIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "invoice" | "quotation" | "purchase_order" | "delivery_note" | "receipt" | "credit_note" | "other";
+            /** Vendor Id */
+            vendor_id?: string | null;
+            fields: components["schemas"]["Fields-Input"];
+        };
         /** RoleIn */
         RoleIn: {
             /** Name */
@@ -2662,6 +2877,8 @@ export interface components {
             to: string[];
             /** Cc */
             cc?: string[];
+            /** Bcc */
+            bcc?: string[];
             /** Subject */
             subject: string;
             /** Body */
@@ -2714,6 +2931,43 @@ export interface components {
             status: string;
             /** Detail */
             detail: string;
+        };
+        /** Summary */
+        Summary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Filename */
+            filename: string;
+            /** Source */
+            source: string;
+            /** Sender */
+            sender: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "processing" | "needs_review" | "filed" | "discarded" | "failed";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "invoice" | "quotation" | "purchase_order" | "delivery_note" | "receipt" | "credit_note" | "other";
+            /** Vendor Name */
+            vendor_name: string | null;
+            /** Number */
+            number: string | null;
+            /** Total */
+            total: string | null;
+            /** Currency */
+            currency: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** TaxRateIn */
         TaxRateIn: {
@@ -2785,7 +3039,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "document.created" | "document.approved" | "invoice.due_soon" | "invoice.overdue" | "quotation.unanswered";
+            type: "document.created" | "document.approved" | "invoice.due_soon" | "invoice.overdue" | "quotation.unanswered" | "incoming.received";
             /** Doc Type */
             doc_type?: ("invoice" | "quotation" | "purchase_order" | "sales_order" | "delivery_note" | "receipt" | "payment_reminder" | "credit_note") | null;
             /**
@@ -5770,6 +6024,243 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listIncoming: {
+        parameters: {
+            query?: {
+                status?: ("processing" | "needs_review" | "filed" | "discarded" | "failed") | null;
+                kind?: ("invoice" | "quotation" | "purchase_order" | "delivery_note" | "receipt" | "credit_note" | "other") | null;
+                vendor_id?: string | null;
+                q?: string;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uploadIncoming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_uploadIncoming"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getIncoming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incoming_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reviewIncoming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incoming_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    downloadIncoming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incoming_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discardIncoming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incoming_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getInboundAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboundOut"];
+                };
+            };
+        };
+    };
+    createInboundAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboundOut"];
                 };
             };
         };

@@ -42,7 +42,8 @@ export type DocType = DocumentSummary['doc_type'];
 export type DocStatus = DocumentSummary['status'];
 
 export { DOC_TYPES, STATUS_LABELS, formatMoney } from './documents';
-export { ACTIONS, TRIGGERS, actionsFor, describeTrigger, isTimed, newAction } from './workflows';
+export { FIELD_LABELS, INCOMING_KINDS, INCOMING_STATUS } from './intake';
+export { ACTIONS, TRIGGERS, actionsFor, describeTrigger, isTimed, newAction, RECEIVABLE_TYPES } from './workflows';
 
 export class ApiError extends Error {
   constructor(

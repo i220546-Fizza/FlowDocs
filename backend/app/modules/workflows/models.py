@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ForeignKey, Index, UniqueConstraint, func, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -49,6 +49,8 @@ class Execution(Record, Base):
         same_company_fk("workflow_id", "workflow_definitions"),
         same_company_fk("version_id", "workflow_versions"),
         same_company_fk("document_id", "documents"),
+        same_company_fk("incoming_id", "incoming_documents"),
+        CheckConstraint("num_nonnulls(document_id, incoming_id) = 1", name="one_subject"),
         Index(None, "status"),
         Index(None, "company_id", "created_at"),
     )
@@ -57,7 +59,8 @@ class Execution(Record, Base):
     workflow_id: Mapped[uuid.UUID]
     version_id: Mapped[uuid.UUID]
     event_id: Mapped[uuid.UUID]
-    document_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
+    incoming_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
     status: Mapped[str] = mapped_column(default="pending")
     detail: Mapped[str] = mapped_column(default="")
     finished_at: Mapped[datetime | None]
@@ -84,6 +87,8 @@ class OutboxEvent(Base):
     __tablename__ = "event_outbox"
     __table_args__ = (
         same_company_fk("document_id", "documents"),
+        same_company_fk("incoming_id", "incoming_documents"),
+        CheckConstraint("num_nonnulls(document_id, incoming_id) = 1", name="one_subject"),
         Index(
             "ix_event_outbox_waiting",
             "created_at",
@@ -96,6 +101,7 @@ class OutboxEvent(Base):
         ForeignKey("companies.id", ondelete="CASCADE"), index=True
     )
     type: Mapped[str]
-    document_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
+    incoming_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
     processed_at: Mapped[datetime | None]

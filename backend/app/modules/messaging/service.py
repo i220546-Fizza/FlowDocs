@@ -14,6 +14,9 @@ from app.modules.company.models import Company
 from app.modules.documents import pdf_source
 from app.modules.documents.models import Document, DocumentEvent
 from app.modules.documents.types import KINDS
+from app.modules.files import storage
+from app.modules.files.models import StoredFile
+from app.modules.intake.models import IncomingDocument
 from app.modules.messaging import providers
 from app.modules.messaging.models import EmailAccount, EmailLog, EmailTemplate
 from app.modules.notifications import service as notifications
@@ -69,6 +72,9 @@ def build(db: Session, log: EmailLog, account: EmailAccount) -> EmailMessage:
     message["To"] = ", ".join(log.recipients)
     if log.cc:
         message["Cc"] = ", ".join(log.cc)
+    if log.bcc:
+        # Used to address the envelope; the sending step keeps it out of what others receive.
+        message["Bcc"] = ", ".join(log.bcc)
     message["Subject"] = " ".join(log.subject.split())
     log.message_id = log.message_id or make_msgid(domain=account.from_email.split("@")[-1])
     message["Message-ID"] = log.message_id
@@ -77,6 +83,14 @@ def build(db: Session, log: EmailLog, account: EmailAccount) -> EmailMessage:
         document = db.get_one(Document, log.document_id)
         data, name = pdf_source.render_document(db, document)
         message.add_attachment(data, maintype="application", subtype="pdf", filename=name)
+    if log.incoming_id:
+        incoming = db.get_one(IncomingDocument, log.incoming_id)
+        record = db.get_one(StoredFile, incoming.file_id)
+        data = storage.read(record.storage_key)
+        if data is None:
+            raise providers.SendError("The received file is missing.", retry=False)
+        maintype, subtype = record.content_type.split("/")
+        message.add_attachment(data, maintype=maintype, subtype=subtype, filename=incoming.filename)
     return message
 
 

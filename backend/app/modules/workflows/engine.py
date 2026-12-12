@@ -17,7 +17,8 @@ from app.modules.company.models import Company
 from app.modules.documents import pdf_source
 from app.modules.documents.models import Approval, Document, DocumentEvent
 from app.modules.documents.types import KINDS
-from app.modules.identity.models import UserRole
+from app.modules.identity.models import User, UserRole
+from app.modules.intake.models import IncomingDocument
 from app.modules.messaging import service as messaging
 from app.modules.messaging.models import EmailAccount, EmailLog
 from app.modules.notifications import service as notifications
@@ -57,7 +58,9 @@ def current_version(db: Session, workflow: Workflow) -> WorkflowVersion:
     )
 
 
-def start(db: Session, workflow: Workflow, version_id, event_id, document_id) -> None:
+def start(
+    db: Session, workflow: Workflow, version_id, event_id, document_id=None, incoming_id=None
+) -> None:
     db.execute(
         insert(Execution)
         .values(
@@ -67,6 +70,7 @@ def start(db: Session, workflow: Workflow, version_id, event_id, document_id) ->
             version_id=version_id,
             event_id=event_id,
             document_id=document_id,
+            incoming_id=incoming_id,
         )
         .on_conflict_do_nothing(index_elements=["workflow_id", "event_id"])
     )
@@ -89,16 +93,21 @@ def process_outbox() -> None:
             .with_for_update(skip_locked=True)
         ).all()
         for event in events:
-            document = db.get(Document, event.document_id)
+            subject = (
+                db.get(Document, event.document_id)
+                if event.document_id
+                else db.get(IncomingDocument, event.incoming_id)
+            )
+            kind = subject.doc_type if event.document_id else subject.kind
             for workflow, version in enabled_workflows(db, event.company_id):
                 trigger = version.definition["trigger"]
                 # Switching a workflow on does not apply it to things that already happened.
                 if (
                     trigger["type"] == event.type
-                    and trigger.get("doc_type") in (None, document.doc_type)
+                    and trigger.get("doc_type") in (None, kind)
                     and workflow.enabled_at <= event.created_at
                 ):
-                    start(db, workflow, version.id, event.id, document.id)
+                    start(db, workflow, version.id, event.id, event.document_id, event.incoming_id)
             event.processed_at = datetime.now(UTC)
         db.commit()
 
@@ -168,9 +177,16 @@ def scan_timed() -> None:
         db.commit()
 
 
-def matches(definition: Definition, document: Document) -> bool:
+def matches(definition: Definition, subject: Document | IncomingDocument) -> bool:
     for condition in definition.conditions:
-        actual = getattr(document, condition.field)
+        if isinstance(subject, Document):
+            actual = getattr(subject, condition.field)
+        else:
+            actual = subject.data.get(condition.field)
+            if actual is None:  # it could not be read, so no condition on it is met
+                return False
+            if condition.field == "total":
+                actual = Decimal(actual)
         wanted = Decimal(condition.value) if condition.field == "total" else condition.value
         if not OPERATORS[condition.op](actual, wanted):
             return False
@@ -258,6 +274,7 @@ def email_party(db, document, action: Action, execution, workflow, version, posi
         document_id=document.id,
         recipients=[party.email],
         cc=list(dict.fromkeys([*account.default_cc, *action.cc])),
+        bcc=list(action.bcc),
         subject=messaging.fill(action.subject or subject, values),
         body=messaging.fill(action.body or body, values),
         next_attempt_at=datetime.now(UTC),
@@ -269,24 +286,73 @@ def email_party(db, document, action: Action, execution, workflow, version, posi
     return "done", f"Email to {party.email} queued.", log.id
 
 
-def notify(db, document, action: Action, execution, workflow, version, position):
+def forward(db, incoming, action: Action, execution, workflow, version, position):
+    """Sends the received file to colleagues only, never to an address typed into the workflow."""
+    addresses = list(
+        db.scalars(
+            select(User.email)
+            .join(UserRole, UserRole.user_id == User.id)
+            .where(UserRole.role_id == action.role_id, User.is_active)
+            .order_by(User.email)
+        )
+    )
+    if not addresses:
+        raise ActionError("Nobody has the role to forward this to.")
+    if not db.get(EmailAccount, incoming.company_id):
+        raise ActionError("No sending email account is set up.")
+    data = incoming.data
+    lines = [
+        f"A {incoming.kind.replace('_', ' ')} was received: {incoming.filename}",
+        f"Vendor: {data.get('vendor_name') or 'not read'}",
+        f"Number: {data.get('number') or 'not read'}",
+        f"Total: {data.get('currency') or ''} {data.get('total') or 'not read'}",
+        "",
+        "These details were read automatically. Check them against the attached file.",
+    ]
+    log = EmailLog(
+        id=uuid.uuid4(),
+        company_id=incoming.company_id,
+        incoming_id=incoming.id,
+        recipients=addresses[:10],
+        cc=[],
+        bcc=[],
+        subject=action.subject or f"Received: {incoming.filename}",
+        body=action.body or "\n".join(lines),
+        next_attempt_at=datetime.now(UTC),
+        idempotency_key=f"workflow:{execution.id}:{position}",
+        created_by=version.published_by,
+    )
+    db.add(log)
+    return "done", f"Forwarded to {len(log.recipients)} colleague(s).", log.id
+
+
+def notify(db, subject, action: Action, execution, workflow, version, position):
     people = role_members(db, action.role_id)
     if not people:
         raise ActionError("Nobody has the role to be notified.")
-    number = document.number or "(draft)"
+    if isinstance(subject, Document):
+        about = f"{KINDS[subject.doc_type].title} {subject.number or '(draft)'}"
+        document_id = subject.id
+    else:
+        about, document_id = subject.filename, None
     notifications.notify(
         db,
-        document.company_id,
+        subject.company_id,
         people,
         "workflow_notice",
         workflow.name,
-        action.message or f"{KINDS[document.doc_type].title} {number}",
-        document.id,
+        action.message or about,
+        document_id,
     )
     return "done", f"Notified {len(people)} person(s).", None
 
 
-ACTIONS = {"request_approval": request_approval, "email_party": email_party, "notify": notify}
+ACTIONS = {
+    "request_approval": request_approval,
+    "email_party": email_party,
+    "notify": notify,
+    "forward": forward,
+}
 
 
 def run(company_id: uuid.UUID, execution_id: uuid.UUID) -> list[uuid.UUID]:
@@ -305,7 +371,11 @@ def run(company_id: uuid.UUID, execution_id: uuid.UUID) -> list[uuid.UUID]:
         workflow = db.get_one(Workflow, execution.workflow_id)
         version = db.get_one(WorkflowVersion, execution.version_id)
         definition = Definition.model_validate(version.definition)
-        document = db.get_one(Document, execution.document_id, with_for_update=True)
+        document = (
+            db.get_one(Document, execution.document_id, with_for_update=True)
+            if execution.document_id
+            else db.get_one(IncomingDocument, execution.incoming_id, with_for_update=True)
+        )
         steps = {
             s.position: s for s in db.scalars(select(Step).where(Step.execution_id == execution.id))
         }
@@ -357,7 +427,7 @@ def run(company_id: uuid.UUID, execution_id: uuid.UUID) -> list[uuid.UUID]:
                     "workflow_failed",
                     f"Automation failed: {workflow.name}",
                     detail,
-                    document.id,
+                    execution.document_id,
                 )
                 return finish("failed", detail)
         return finish("succeeded")

@@ -38,4 +38,13 @@ EXAMPLES = [
             "actions": [{"type": "email_party"}],
         },
     },
+    {
+        "key": "forward-incoming",
+        "name": "Forward received invoices to accounts",
+        "description": "Read each invoice you receive and email it to your accounts colleagues.",
+        "definition": {
+            "trigger": {"type": "incoming.received", "doc_type": "invoice"},
+            "actions": [{"type": "forward", "role_id": None}],
+        },
+    },
 ]

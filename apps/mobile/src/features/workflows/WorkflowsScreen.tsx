@@ -80,7 +80,8 @@ export function WorkflowsScreen() {
             {RUN[r.status]} · {r.workflow_name}
           </Label>
           <Label muted>
-            {DOC_TYPES[r.doc_type as keyof typeof DOC_TYPES].one} {r.document_number ?? '(draft)'}
+            {r.filename ??
+              `${DOC_TYPES[r.doc_type as keyof typeof DOC_TYPES].one} ${r.document_number ?? '(draft)'}`}
           </Label>
           <Label muted>{r.steps.map((s) => s.detail).join(' ') || r.detail}</Label>
           {manage && r.status === 'failed' && (

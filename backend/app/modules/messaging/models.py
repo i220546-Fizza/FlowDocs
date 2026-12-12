@@ -45,14 +45,17 @@ class EmailLog(Record, Base):
     __table_args__ = (
         UniqueConstraint("company_id", "idempotency_key"),
         same_company_fk("document_id", "documents"),
+        same_company_fk("incoming_id", "incoming_documents"),
         Index(None, "status", "next_attempt_at"),
         Index(None, "company_id", "created_at"),
     )
 
     company_id: Mapped[uuid.UUID] = company_fk()
     document_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
+    incoming_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
     recipients: Mapped[list[str]] = mapped_column(JSONB)
     cc: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    bcc: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     subject: Mapped[str]
     body: Mapped[str]
     status: Mapped[str] = mapped_column(default="queued")

@@ -14,16 +14,17 @@ TriggerType = Literal[
     "invoice.due_soon",
     "invoice.overdue",
     "quotation.unanswered",
+    "incoming.received",
 ]
-ActionType = Literal["request_approval", "email_party", "notify"]
-EVENT_TRIGGERS = ("document.created", "document.approved")
+ActionType = Literal["request_approval", "email_party", "notify", "forward"]
+EVENT_TRIGGERS = ("document.created", "document.approved", "incoming.received")
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 
 
 class Trigger(BaseModel):
     type: TriggerType
     doc_type: DocType | None = None
-    """Only for created and approved. Empty means any document type."""
+    """Only for created, approved and received. Empty means any document type."""
     days: int = Field(3, ge=0, le=365)
     """Only for the timed triggers."""
 
@@ -56,6 +57,7 @@ class Action(BaseModel):
     subject: str = Field("", max_length=300)
     body: str = Field("", max_length=10_000)
     cc: list[EmailStr] = Field(default_factory=list, max_length=10)
+    bcc: list[EmailStr] = Field(default_factory=list, max_length=10)
 
 
 class Definition(BaseModel):
@@ -71,6 +73,10 @@ class Definition(BaseModel):
                 raise ValueError("Approval can only be requested when a document is created.")
             if action.type == "email_party" and trigger == "document.created":
                 raise ValueError("A new draft cannot be emailed. Use the approved trigger.")
-            if action.type == "notify" and not action.role_id:
-                raise ValueError("Choose who to notify.")
+            if trigger == "incoming.received" and action.type not in ("notify", "forward"):
+                raise ValueError("A received document can only be forwarded or announced.")
+            if action.type == "forward" and trigger != "incoming.received":
+                raise ValueError("Only received documents can be forwarded.")
+            if action.type in ("notify", "forward") and not action.role_id:
+                raise ValueError("Choose who to send this to.")
         return self

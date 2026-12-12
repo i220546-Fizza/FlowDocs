@@ -1,4 +1,4 @@
-import { Building2, ChartColumn, Contact, FileText, FolderOpen, Home, LogOut, Mail, Menu, Moon, Receipt, ScrollText, Sun, Truck, UserRound, Users, Wallet, Workflow, type LucideIcon } from 'lucide-react';
+import { Building2, ChartColumn, Contact, FileText, FolderOpen, Home, Inbox, LogOut, Mail, Menu, Moon, Receipt, ScrollText, Sun, Truck, UserRound, Users, Wallet, Workflow, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 
@@ -12,6 +12,7 @@ export const NAV: NavItem[] = [
   { to: '/invoices', label: 'Invoices', icon: Receipt, permission: 'documents.view' },
   { to: '/quotations', label: 'Quotations', icon: FileText, permission: 'documents.view' },
   { to: '/documents', label: 'All documents', icon: FolderOpen, permission: 'documents.view' },
+  { to: '/storage', label: 'Document storage', icon: Inbox, permission: 'incoming.view' },
   { to: '/customers', label: 'Customers', icon: Contact, permission: 'parties.view' },
   { to: '/vendors', label: 'Vendors', icon: Truck, permission: 'parties.view' },
   { to: '/payments', label: 'Payments', icon: Wallet, permission: 'payments.view' },

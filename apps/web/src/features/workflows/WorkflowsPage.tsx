@@ -123,7 +123,14 @@ function Runs({ manage }: { manage: boolean }) {
     },
     onError: (error) => toast(error.message, true),
   });
-  const document = (r: ExecutionOut) => `${DOC_TYPES[r.doc_type as keyof typeof DOC_TYPES].one} ${r.document_number ?? '(draft)'}`;
+  const subject = (r: ExecutionOut) =>
+    r.incoming_id ? (
+      <Link className="underline" to={`/storage/${r.incoming_id}`}>{r.filename}</Link>
+    ) : (
+      <Link className="underline" to={`/documents/${r.document_id}`}>
+        {DOC_TYPES[r.doc_type as keyof typeof DOC_TYPES].one} {r.document_number ?? '(draft)'}
+      </Link>
+    );
   return (
     <Card>
       <select className="input mb-3 max-w-56" aria-label="Run status" value={status} onChange={(e) => { setStatus(e.target.value as RunStatus | ''); setPage(1); }}>
@@ -140,7 +147,7 @@ function Runs({ manage }: { manage: boolean }) {
           columns={[
             { header: 'When', cell: (r) => new Date(r.created_at).toLocaleString() },
             { header: 'Automation', cell: (r) => r.workflow_name },
-            { header: 'Document', cell: (r) => <Link className="underline" to={`/documents/${r.document_id}`}>{document(r)}</Link> },
+            { header: 'Document', cell: subject },
             {
               header: 'Result',
               cell: (r) => (

@@ -92,3 +92,13 @@ Gmail needs a Google Cloud OAuth web client with the redirect address
 `<FLOWDOCS_PUBLIC_API_URL>/api/v1/email/google/callback` and the `gmail.send` scope. Google must
 verify the app before people outside your test users can connect. This has not been tried against a
 real Google account.
+
+## Reading received documents
+
+The worker needs Tesseract for photos and scanned PDFs (`apt-get install tesseract-ocr`, or
+`brew install tesseract` on a Mac). PDFs that already contain text do not need it. Only English
+text recognition is set up. Nothing is sent to an outside service.
+
+To receive documents by email, create a token under Email, Sending account, and have your mail
+provider POST each raw message (MIME) to `/api/v1/inbound` with the header
+`X-FlowDocs-Inbound-Token`. This has not been tried with a real provider.
