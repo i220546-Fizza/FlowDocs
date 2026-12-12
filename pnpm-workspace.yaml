@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+# openapi-typescript 7 declares TypeScript 5 only; generation and type checks pass on 6.
+peerDependencyRules:
+  allowedVersions:
+    'openapi-typescript>typescript': '6'
+    # Watch-mode helper only; jest-expo runs on Jest 29.
+    'jest-watch-typeahead>jest': '29'
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
