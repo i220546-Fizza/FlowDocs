@@ -1,6 +1,7 @@
 import {
   ACTIONS,
   DOC_TYPES,
+  RECEIVABLE_TYPES,
   TRIGGERS,
   actionsFor,
   isTimed,
@@ -138,7 +139,7 @@ function Builder({ id, name: initialName, start }: { id?: string; name: string; 
           ) : (
             <Select label="Document type" value={trigger.doc_type ?? ''} onChange={(e) => setTrigger({ ...trigger, doc_type: (e.target.value || null) as DocType | null })}>
               <option value="">Any document</option>
-              {Object.entries(DOC_TYPES).map(([k, v]) => <option key={k} value={k}>{v.one}</option>)}
+              {(trigger.type === 'incoming.received' ? RECEIVABLE_TYPES : (Object.keys(DOC_TYPES) as DocType[])).map((k) => <option key={k} value={k}>{DOC_TYPES[k].one}</option>)}
             </Select>
           )}
         </Node>
@@ -176,8 +177,8 @@ function Builder({ id, name: initialName, start }: { id?: string; name: string; 
             }
           >
             {a.type !== 'email_party' && (
-              <Select label={a.type === 'notify' ? 'Who to notify' : 'Ask which role'} required={a.type === 'notify'} value={a.role_id ?? ''} onChange={(e) => editAction(i, { role_id: e.target.value || null })}>
-                <option value="">{a.type === 'notify' ? 'Choose a role' : 'Everyone who can approve'}</option>
+              <Select label={a.type === 'request_approval' ? 'Ask which role' : a.type === 'notify' ? 'Who to notify' : 'Which role receives it'} required={a.type !== 'request_approval'} value={a.role_id ?? ''} onChange={(e) => editAction(i, { role_id: e.target.value || null })}>
+                <option value="">{a.type === 'request_approval' ? 'Everyone who can approve' : 'Choose a role'}</option>
                 {roles.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </Select>
             )}

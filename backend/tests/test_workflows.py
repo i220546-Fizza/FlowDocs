@@ -184,7 +184,9 @@ def test_workflows_are_private_and_need_permission(owner, make_company):
 def test_impossible_workflows_are_refused(owner):
     bad = {"trigger": {"type": "document.created"}, "actions": [{"type": "email_party"}]}
     assert owner.post("/workflows", json={"name": "x", "definition": bad}).status_code == 422
-    for definition in (e["definition"] for e in EXAMPLES):
+    examples = owner.get("/workflows/examples").json()
+    assert len(examples) == 5
+    for definition in (e["definition"] for e in examples):
         assert (
             owner.post("/workflows", json={"name": "x", "definition": definition}).status_code
             == 201

@@ -17,7 +17,15 @@
       "expo-router",
       "expo-secure-store",
       "expo-font",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "FlowDocs uses the camera to scan bills you choose to upload.",
+          "photosPermission": "FlowDocs reads the photo of a bill you choose to upload.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

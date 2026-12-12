@@ -25,6 +25,8 @@ import { CompanyPage } from '../features/settings/CompanyPage';
 import { UsersPage } from '../features/settings/UsersPage';
 import { BuilderPage } from '../features/workflows/BuilderPage';
 import { WorkflowsPage } from '../features/workflows/WorkflowsPage';
+import { ReviewPage } from '../features/intake/ReviewPage';
+import { StoragePage } from '../features/intake/StoragePage';
 import { CustomerPage } from '../features/parties/CustomerPage';
 import { PaymentsPage } from '../features/payments/PaymentsPage';
 import { ReportsPage } from '../features/reports/ReportsPage';
@@ -80,6 +82,8 @@ export function AppRoutes() {
         <Route path="/customers/:id" element={<Guard permission="parties.view"><CustomerPage /></Guard>} />
         <Route path="/payments" element={<Guard permission="payments.view"><PaymentsPage /></Guard>} />
         <Route path="/reports" element={<Guard permission="payments.view"><ReportsPage /></Guard>} />
+        <Route path="/storage" element={<Guard permission="incoming.view"><StoragePage /></Guard>} />
+        <Route path="/storage/:id" element={<Guard permission="incoming.view"><ReviewPage /></Guard>} />
         <Route path="/vendors" element={<Guard permission="parties.view"><PartiesPage key="vendors" kind="vendors" /></Guard>} />
         <Route path="/settings/company" element={<CompanyPage />} />
         <Route path="/settings/users" element={<Guard permission="users.view"><UsersPage /></Guard>} />

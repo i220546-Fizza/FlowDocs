@@ -23,6 +23,7 @@ from app.modules.identity.models import (
     User,
     UserRole,
 )
+from app.modules.intake.models import InboundAddress, IncomingDocument
 from app.modules.messaging.models import EmailAccount, EmailLog, EmailTemplate
 from app.modules.notifications.models import Device, Notification, PushOptOut
 from app.modules.parties.models import Contact, Customer, Vendor
@@ -39,6 +40,8 @@ __all__ = [
     "Allocation",
     "Payment",
     "Approval",
+    "InboundAddress",
+    "IncomingDocument",
     "Execution",
     "OutboxEvent",
     "Step",

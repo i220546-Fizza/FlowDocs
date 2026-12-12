@@ -178,6 +178,7 @@ function Account() {
         </div>
         {!a.gmail_available && <p className="w-full text-xs text-muted">Gmail sign-in is not configured on this server. Use SMTP below.</p>}
       </Card>
+      {editable && <InboundMail />}
       {editable && (
         <Card>
           <h2 className="mb-3 font-semibold">SMTP server</h2>
@@ -204,5 +205,37 @@ function Account() {
         </Card>
       )}
     </div>
+  );
+}
+
+/** The secret a mail provider uses to hand received bills to FlowDocs. */
+function InboundMail() {
+  const queries = useQueryClient();
+  const toast = useToast();
+  const inbound = useQuery({ queryKey: ['inbound'], queryFn: () => unwrap(api.GET('/api/v1/inbound-address')) });
+  const [token, setToken] = useState('');
+  const create = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/inbound-address')),
+    onSuccess: (result) => {
+      setToken(result.token ?? '');
+      void queries.invalidateQueries({ queryKey: ['inbound'] });
+    },
+    onError: (error) => toast(error.message, true),
+  });
+  return (
+    <Card className="space-y-2 text-sm">
+      <h2 className="font-semibold">Receiving documents by email</h2>
+      <p className="text-muted">
+        A mail provider can post each received message to <code className="wrap-anywhere">/api/v1/inbound</code> with your secret token. Attached PDFs and images appear in Document storage. This needs setting up with your mail provider.
+      </p>
+      {token && (
+        <p>
+          Copy this token now, it is not shown again: <code className="wrap-anywhere">{token}</code>
+        </p>
+      )}
+      <Button variant="secondary" busy={create.isPending} onClick={() => create.mutate()}>
+        {inbound.data?.configured ? 'Replace token' : 'Create token'}
+      </Button>
+    </Card>
   );
 }

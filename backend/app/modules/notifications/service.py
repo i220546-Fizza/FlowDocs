@@ -18,6 +18,7 @@ KINDS = {
     "approval_requested": "A document is waiting for your approval",
     "approval_decided": "Your document was approved or rejected",
     "email_failed": "An email could not be delivered",
+    "incoming_received": "A received document is waiting for review",
     "workflow_notice": "An automation sent you a notice",
     "workflow_failed": "An automation you set up failed",
 }

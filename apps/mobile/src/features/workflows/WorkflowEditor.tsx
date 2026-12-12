@@ -2,6 +2,7 @@
 import {
   ACTIONS,
   DOC_TYPES,
+  RECEIVABLE_TYPES,
   TRIGGERS,
   actionsFor,
   isTimed,
@@ -133,7 +134,10 @@ function Editor({ id, name: first, start }: { id?: string; name: string; start: 
             label="Document type"
             options={[
               ['any', 'Any document'] as const,
-              ...Object.entries(DOC_TYPES).map(([k, v]) => [k, v.one] as const),
+              ...(trigger.type === 'incoming.received'
+                ? RECEIVABLE_TYPES
+                : (Object.keys(DOC_TYPES) as (keyof typeof DOC_TYPES)[])
+              ).map((k) => [k, DOC_TYPES[k].one] as const),
             ]}
             value={trigger.doc_type ?? 'any'}
             onChange={(v) =>
@@ -179,9 +183,9 @@ function Editor({ id, name: first, start }: { id?: string; name: string; start: 
           </Label>
           {a.type !== 'email_party' && (
             <Chips
-              label={a.type === 'notify' ? 'Who to notify' : 'Ask which role'}
+              label={a.type === 'request_approval' ? 'Ask which role' : 'Which role'}
               options={[
-                ...(a.type === 'notify' ? [] : [['', 'Everyone who can approve'] as const]),
+                ...(a.type === 'request_approval' ? [['', 'Everyone who can approve'] as const] : []),
                 ...(roles.data ?? []).map((r) => [r.id, r.name] as const),
               ]}
               value={a.role_id ?? ''}

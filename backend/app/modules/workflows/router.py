@@ -1,3 +1,4 @@
+import copy
 import uuid
 from datetime import UTC, datetime
 from typing import Literal
@@ -10,6 +11,7 @@ from app.modules.audit import service as audit
 from app.modules.documents.models import Document
 from app.modules.identity.deps import Context, require
 from app.modules.identity.models import Role
+from app.modules.intake.models import IncomingDocument
 from app.modules.workflows.engine import current_version
 from app.modules.workflows.examples import EXAMPLES
 from app.modules.workflows.models import Execution, Step, Workflow, WorkflowVersion
@@ -62,9 +64,11 @@ class ExecutionOut(BaseModel):
     id: uuid.UUID
     workflow_id: uuid.UUID
     workflow_name: str
-    document_id: uuid.UUID
+    document_id: uuid.UUID | None
+    incoming_id: uuid.UUID | None
     document_number: str | None
     doc_type: str
+    filename: str | None
     status: RunStatus
     detail: str
     created_at: datetime
@@ -104,7 +108,7 @@ def find(context: Context, workflow_id: uuid.UUID) -> Workflow:
 def check(context: Context, definition: Definition) -> None:
     """A workflow cannot do more than the person saving it may do."""
     for action in definition.actions:
-        if action.type == "email_party" and "email.send" not in context.permissions:
+        if action.type in ("email_party", "forward") and "email.send" not in context.permissions:
             raise HTTPException(403, "You need permission to send email to use that action.")
         if action.role_id and not context.db.get(Role, action.role_id):
             raise HTTPException(422, "That role no longer exists.")
@@ -145,7 +149,14 @@ def list_workflows(context: Context = Depends(require("workflows.view"))):
 
 @router.get("/examples", response_model=list[Example], operation_id="listWorkflowExamples")
 def list_examples(context: Context = Depends(require("workflows.view"))):
-    return EXAMPLES
+    accounts = context.db.scalar(select(Role.id).where(Role.name == "Accounts Department"))
+    examples = copy.deepcopy(EXAMPLES)
+    for example in examples:
+        for action in example["definition"]["actions"]:
+            if action["type"] == "forward":
+                # Without that role the person picks another in the builder.
+                action["role_id"] = accounts
+    return [e for e in examples if accounts or e["key"] != "forward-incoming"]
 
 
 @router.get("/roles", response_model=list[RoleOption], operation_id="listWorkflowRoles")
@@ -216,15 +227,18 @@ def execution_out(context: Context, rows: list[Execution]) -> list[ExecutionOut]
         )
     result = []
     for row in rows:
-        document = db.get_one(Document, row.document_id)
+        document = db.get(Document, row.document_id) if row.document_id else None
+        incoming = db.get(IncomingDocument, row.incoming_id) if row.incoming_id else None
         result.append(
             ExecutionOut(
                 id=row.id,
                 workflow_id=row.workflow_id,
                 workflow_name=db.get_one(Workflow, row.workflow_id).name,
                 document_id=row.document_id,
-                document_number=document.number,
-                doc_type=document.doc_type,
+                incoming_id=row.incoming_id,
+                document_number=document.number if document else incoming.data.get("number"),
+                doc_type=document.doc_type if document else incoming.kind,
+                filename=incoming.filename if incoming else None,
                 status=row.status,
                 detail=row.detail,
                 created_at=row.created_at,

@@ -2,6 +2,7 @@ import uuid
 
 import app.models  # noqa: F401
 from app.core.database import SessionLocal
+from app.modules.intake import service as intake
 from app.modules.messaging import service
 from app.modules.notifications import service as notifications
 from app.modules.workflows import engine as workflows
@@ -44,3 +45,15 @@ def scan_workflows() -> None:
     """Finds invoices and quotations that have reached a timed trigger."""
     workflows.scan_timed()
     run_workflows()
+
+
+@celery_app.task(name="intake.read", ignore_result=True)
+def read_incoming(company_id: str, incoming_id: str) -> None:
+    intake.process(uuid.UUID(company_id), uuid.UUID(incoming_id))
+    run_workflows()
+
+
+@celery_app.task(name="intake.sweep", ignore_result=True)
+def sweep_incoming() -> None:
+    for company_id, incoming_id in intake.waiting():
+        intake.process(company_id, incoming_id)
