@@ -9,7 +9,7 @@ on a public server with a real domain.
 ## First installation
 
 1. Point your domain's DNS A record at the server. Open ports 80 and 443 only.
-2. `cp deploy/env.example deploy/.env` and fill in every empty value.
+2. `cp deploy/.env.example deploy/.env` and fill in every empty value.
 3. `docker compose -f deploy/compose.yml up -d --build`
 4. Open `https://your-domain`, create your company, then make yourself the operator:
    `docker compose -f deploy/compose.yml exec api python -m app.cli operator you@example.com`

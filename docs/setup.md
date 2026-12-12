@@ -10,11 +10,8 @@
 ## First run
 
 ```bash
-cp .env.example .env
-
-psql -U postgres -c "CREATE ROLE flowdocs LOGIN PASSWORD 'flowdocs'"
-psql -U postgres -c "CREATE DATABASE flowdocs OWNER flowdocs"
-psql -U postgres -c "CREATE DATABASE flowdocs_test OWNER flowdocs"
+python scripts/setup_env.py      # writes .env with new secrets and prints three psql commands
+# run the three commands it printed
 
 python -m venv backend/.venv
 source backend/.venv/bin/activate        # Windows: backend\.venv\Scripts\activate
@@ -23,7 +20,11 @@ pnpm install
 (cd backend && alembic upgrade head)
 ```
 
-The `flowdocs` password is for local development only.
+If `psql` is not available, run `python scripts/create_database.py` instead of the three commands,
+once the backend packages are installed.
+
+The server will not start without a database address and two keys of at least 32 characters.
+None are built into the code.
 
 The API must connect as an ordinary database role, like the one above. PostgreSQL does not apply
 row-level security to superusers, so connecting as `postgres` would remove company isolation.
