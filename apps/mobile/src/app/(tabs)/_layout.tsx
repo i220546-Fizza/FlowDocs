@@ -13,7 +13,7 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: theme.surface },
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textMuted,
-        sceneStyle: { backgroundColor: theme.background },
+        sceneStyle: { backgroundColor: theme.subtle },
       }}
     >
       <Tabs.Screen

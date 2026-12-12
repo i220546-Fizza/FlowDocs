@@ -23,7 +23,9 @@ test('text colors meet WCAG AA contrast in both themes', () => {
     const pairs = [
       [t.text, t.background], [t.text, t.surface], [t.textMuted, t.background],
       [t.textMuted, t.surface], [t.onPrimary, t.primary], [t.onSidebar, t.sidebar],
-      [t.danger, t.surface],
+      [t.danger, t.surface], [t.text, t.subtle], [t.textMuted, t.subtle], [t.accentText, t.surface],
+      [t.seaText, t.surface], [t.mustardText, t.surface], [t.accentText, t.subtle],
+      [t.seaText, t.subtle], [t.mustardText, t.subtle],
     ] as const;
     for (const [fg, bg] of pairs) {
       assert.ok(contrast(fg, bg) >= 4.5, `${name}: ${fg} on ${bg} = ${contrast(fg, bg).toFixed(2)}`);

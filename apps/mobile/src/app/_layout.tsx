@@ -53,7 +53,7 @@ function Navigator() {
       screenOptions={{
         headerStyle: { backgroundColor: theme.sidebar },
         headerTintColor: theme.onSidebar,
-        contentStyle: { backgroundColor: theme.background },
+        contentStyle: { backgroundColor: theme.subtle },
       }}
     >
       <Stack.Protected guard={status === 'signedIn'}>

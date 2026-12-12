@@ -11,7 +11,7 @@ import type {
 
 const variants = {
   primary: 'bg-primary text-on-primary hover:opacity-90',
-  secondary: 'border border-line bg-surface hover:bg-hover',
+  secondary: 'border border-line bg-surface hover:bg-subtle',
   danger: 'border border-line text-danger hover:bg-hover',
   ghost: 'hover:bg-hover',
 };
@@ -29,7 +29,7 @@ export function Button({
       type="button"
       {...props}
       disabled={disabled || busy}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${className}`}
     >
       {busy ? 'Please wait…' : children}
     </button>
@@ -73,7 +73,7 @@ export function Select({ label, children, ...props }: SelectHTMLAttributes<HTMLS
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-line bg-surface p-5 ${className}`}>{children}</section>;
+  return <section className={`rounded-lg border border-line bg-surface p-5 ${className}`}>{children}</section>;
 }
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
@@ -88,10 +88,20 @@ export function PageHeader({ title, description, actions }: { title: string; des
   );
 }
 
-export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'bad' }) {
-  const tones = { neutral: 'text-muted', good: 'text-primary', bad: 'text-danger' };
+const tones = {
+  neutral: ['text-muted', 'bg-muted'],
+  good: ['text-text', 'bg-primary'],
+  part: ['text-sea-text', 'bg-sea'],
+  wait: ['text-mustard-text', 'bg-mustard'],
+  bad: ['text-danger', 'bg-danger'],
+} as const;
+
+/** A status as a small mark and its name, without a surrounding pill. */
+export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: keyof typeof tones }) {
+  const [ink, dot] = tones[tone];
   return (
-    <span className={`inline-block rounded-full border border-line px-2 py-0.5 text-xs font-medium whitespace-nowrap ${tones[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap ${ink}`}>
+      <span aria-hidden className={`size-2 shrink-0 rounded-full ${dot}`} />
       {children}
     </span>
   );
@@ -141,9 +151,9 @@ export function DataTable<T>({
   return (
     <table className="w-full text-sm max-sm:block">
       <thead className="max-sm:hidden">
-        <tr className="border-b border-line text-left text-xs text-muted">
+        <tr className="border-b border-line text-left text-[13px] text-muted">
           {columns.map((c) => (
-            <th key={c.header} className={`px-3 py-2 font-medium ${c.align === 'right' ? 'text-right' : ''}`}>
+            <th key={c.header} className={`px-3 py-2 font-semibold ${c.align === 'right' ? 'text-right' : ''}`}>
               {c.header}
             </th>
           ))}
