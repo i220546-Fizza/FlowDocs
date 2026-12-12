@@ -15,6 +15,7 @@ celery_app.conf.update(
     broker_connection_timeout=2,
     broker_transport_options={"socket_connect_timeout": 2},
     beat_schedule={
+        "purge-closed-companies": {"task": "company.purge", "schedule": 86400.0},
         "read-waiting-files": {"task": "intake.sweep", "schedule": 60.0},
         "run-workflows": {"task": "workflows.run", "schedule": 30.0},
         "scan-timed-workflows": {"task": "workflows.scan", "schedule": 900.0},

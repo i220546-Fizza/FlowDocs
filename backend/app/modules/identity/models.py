@@ -1,8 +1,16 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, ForeignKeyConstraint, Index, UniqueConstraint
-from sqlalchemy.dialects.postgresql import CITEXT
+from sqlalchemy import (
+    BigInteger,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    UniqueConstraint,
+    false,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, CITEXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, Record
@@ -30,6 +38,14 @@ class User(Record, Base):
     is_active: Mapped[bool] = mapped_column(default=True)
     failed_logins: Mapped[int] = mapped_column(default=0)
     locked_until: Mapped[datetime | None]
+    is_operator: Mapped[bool] = mapped_column(default=False, server_default=false())
+    deleted_at: Mapped[datetime | None]
+    mfa_enabled: Mapped[bool] = mapped_column(default=False, server_default=false())
+    mfa_secret: Mapped[str | None]
+    mfa_last_step: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    mfa_recovery: Mapped[list[str]] = mapped_column(
+        ARRAY(String), default=list, server_default="{}"
+    )
 
     roles: Mapped[list["Role"]] = relationship(
         secondary="user_roles", lazy="selectin", viewonly=True

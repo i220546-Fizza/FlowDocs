@@ -102,3 +102,25 @@ text recognition is set up. Nothing is sent to an outside service.
 To receive documents by email, create a token under Email, Sending account, and have your mail
 provider POST each raw message (MIME) to `/api/v1/inbound` with the header
 `X-FlowDocs-Inbound-Token`. This has not been tried with a real provider.
+
+## Operating FlowDocs as a service
+
+Make yourself an operator on the server, then sign in on the web:
+
+```bash
+cd backend && python -m app.cli operator you@example.com
+```
+
+In staging and production an operator must also turn on two-step sign-in. In the console you add
+plans and prices, write the bank details customers pay to, confirm payments and suspend accounts.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `FLOWDOCS_BILLING_ENABLED` | `false` | When off, no account is limited or locked. |
+| `FLOWDOCS_TRIAL_DAYS` | `14` | Free period counted from sign-up. |
+| `FLOWDOCS_CLOSE_GRACE_DAYS` | `30` | Days before a closed company's data is deleted. |
+
+Before switching billing on, note that companies older than the trial period with no paid time
+become read-only at once. Set their "paid until" first if they should not.
+
+The scheduler (`celery beat`) must be running for closed companies to be deleted.

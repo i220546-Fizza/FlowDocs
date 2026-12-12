@@ -50,6 +50,8 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly fields: { field: string; message: string }[] = [],
+    /** Set when the app has to do something, such as ask for a sign-in code. */
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -67,10 +69,10 @@ export async function unwrap<T>(
   }
   const { data, error, response } = result;
   if (response.ok) return data as T;
-  const problem = (error ?? {}) as { detail?: string; errors?: ApiError['fields'] };
+  const problem = (error ?? {}) as { detail?: string; errors?: ApiError['fields']; code?: string };
   const fields = problem.errors ?? [];
   const message = fields.length
     ? fields.map((f) => `${f.field.replace(/^body\./, '').replace(/_/g, ' ')}: ${f.message}`).join('. ')
     : (problem.detail ?? 'Something went wrong. Please try again.');
-  throw new ApiError(message, response.status, fields);
+  throw new ApiError(message, response.status, fields, problem.code);
 }

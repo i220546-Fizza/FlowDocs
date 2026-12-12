@@ -23,6 +23,8 @@ class Login(BaseModel):
     password: str = Field(max_length=128)
     client: ClientKind = "web"
     device_name: str = Field(default="", max_length=120)
+    code: str = Field(default="", max_length=20)
+    """Two-step sign-in: a code from the authenticator app, or a recovery code."""
 
 
 class Refresh(BaseModel):
@@ -59,6 +61,31 @@ class Me(BaseModel):
     currency: str
     roles: list[RoleRef]
     permissions: list[str]
+    access: str
+    """active, trial, lapsed or suspended. The last two are read-only."""
+    mfa_enabled: bool
+    is_operator: bool
+
+
+class PasswordCheck(BaseModel):
+    password: str = Field(max_length=128)
+
+
+class MfaSetup(BaseModel):
+    secret: str
+    uri: str
+
+
+class MfaCode(BaseModel):
+    code: str = Field(max_length=20)
+
+
+class MfaDisable(PasswordCheck, MfaCode):
+    pass
+
+
+class RecoveryCodes(BaseModel):
+    codes: list[str]
 
 
 class TokenResponse(BaseModel):

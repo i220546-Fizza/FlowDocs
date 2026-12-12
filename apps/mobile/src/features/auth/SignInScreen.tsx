@@ -1,4 +1,4 @@
-import { unwrap } from '@flowdocs/api-client';
+import { ApiError, unwrap } from '@flowdocs/api-client';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Platform } from 'react-native';
@@ -11,6 +11,8 @@ export function SignInScreen() {
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [needsCode, setNeedsCode] = useState(false);
 
   const login = useMutation({
     mutationFn: () =>
@@ -19,12 +21,16 @@ export function SignInScreen() {
           body: {
             email: email.trim(),
             password,
+            code: code.trim(),
             client: 'mobile',
             device_name: Platform.OS === 'ios' ? 'iPhone or iPad' : 'Android device',
           },
         }),
       ),
     onSuccess: signIn,
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'mfa_required') setNeedsCode(true);
+    },
   });
   const forgot = useMutation({
     mutationFn: () =>
@@ -49,6 +55,15 @@ export function SignInScreen() {
         secureTextEntry
         autoComplete="current-password"
       />
+      {needsCode && (
+        <Field
+          label="Sign-in code"
+          value={code}
+          onChangeText={setCode}
+          autoCapitalize="none"
+          autoComplete="one-time-code"
+        />
+      )}
       <ErrorText error={login.error ?? forgot.error} />
       {forgot.data && <Label>{forgot.data.detail}</Label>}
       <Button title="Sign in" busy={login.isPending} onPress={() => login.mutate()} />

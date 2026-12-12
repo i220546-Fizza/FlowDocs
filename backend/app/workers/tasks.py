@@ -2,6 +2,7 @@ import uuid
 
 import app.models  # noqa: F401
 from app.core.database import SessionLocal
+from app.modules.company import lifecycle
 from app.modules.intake import service as intake
 from app.modules.messaging import service
 from app.modules.notifications import service as notifications
@@ -57,3 +58,8 @@ def read_incoming(company_id: str, incoming_id: str) -> None:
 def sweep_incoming() -> None:
     for company_id, incoming_id in intake.waiting():
         intake.process(company_id, incoming_id)
+
+
+@celery_app.task(name="company.purge", ignore_result=True)
+def purge_companies() -> None:
+    lifecycle.purge_closed()

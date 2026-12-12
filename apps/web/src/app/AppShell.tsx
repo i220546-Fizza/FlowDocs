@@ -1,11 +1,11 @@
-import { Building2, ChartColumn, Contact, FileText, FolderOpen, Home, Inbox, LogOut, Mail, Menu, Moon, Receipt, ScrollText, Sun, Truck, UserRound, Users, Wallet, Workflow, type LucideIcon } from 'lucide-react';
+import { Building2, ChartColumn, Contact, CreditCard, FileText, FolderOpen, Home, Inbox, LogOut, Mail, Menu, Moon, Receipt, ScrollText, ShieldCheck, Sun, Truck, UserRound, Users, Wallet, Workflow, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 
 import { Bell } from '../features/notifications/Bell';
 import { useAuth } from './auth';
 
-export type NavItem = { to: string; label: string; icon: LucideIcon; permission?: string };
+export type NavItem = { to: string; label: string; icon: LucideIcon; permission?: string; operator?: boolean };
 
 export const NAV: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: Home },
@@ -22,6 +22,8 @@ export const NAV: NavItem[] = [
   { to: '/settings/company', label: 'Company settings', icon: Building2 },
   { to: '/settings/users', label: 'Users and roles', icon: Users, permission: 'users.view' },
   { to: '/settings/activity', label: 'Activity log', icon: ScrollText, permission: 'audit.view' },
+  { to: '/settings/billing', label: 'Subscription', icon: CreditCard, permission: 'company.manage' },
+  { to: '/platform', label: 'Operator console', icon: ShieldCheck, operator: true },
   { to: '/account', label: 'My account', icon: UserRound },
 ];
 
@@ -57,7 +59,7 @@ export function AppShell() {
   const [open, setOpen] = useState(false);
   const { theme, toggle } = useThemeToggle();
   const location = useLocation();
-  const items = NAV.filter((item) => !item.permission || can(item.permission));
+  const items = NAV.filter((item) => (!item.permission || can(item.permission)) && (!item.operator || user?.is_operator));
 
   return (
     <div className="min-h-screen md:flex">
@@ -108,6 +110,12 @@ export function AppShell() {
             <LogOut size={18} />
           </button>
         </header>
+        {(user?.access === 'lapsed' || user?.access === 'suspended') && (
+          <p role="status" className="border-b border-line bg-surface px-4 py-2 text-sm text-danger">
+            {user.access === 'lapsed' ? 'This account is read-only because its subscription has ended.' : 'This account is read-only because it has been suspended.'}{' '}
+            {can('company.manage') && <Link to="/settings/billing" className="underline">Subscription</Link>}
+          </p>
+        )}
         <main className="mx-auto max-w-6xl p-4 sm:p-6" key={location.pathname}>
           <Outlet />
         </main>

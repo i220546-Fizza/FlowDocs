@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.modules.audit import service as audit
+from app.modules.billing import access
 from app.modules.company.models import Company
 from app.modules.documents import money
 from app.modules.documents.models import (
@@ -184,6 +185,7 @@ def create(context: Context, data: DocumentIn, idempotency_key: str | None) -> D
                 raise HTTPException(422, "This Idempotency-Key was used for a different request.")
             return get(context, earlier.resource_id)
 
+    access.ensure_document_allowance(db, context.company_id)
     document = Document(id=document_id, company_id=context.company_id, created_by=context.user.id)
     document.version = 1
     apply(context, document, data)

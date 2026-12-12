@@ -1,6 +1,6 @@
-import { unwrap } from '@flowdocs/api-client';
+import { ApiError, unwrap } from '@flowdocs/api-client';
 import { useMutation } from '@tanstack/react-query';
-import type { FormEvent, ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { authApi, useAuth } from '../../app/auth';
@@ -40,16 +40,20 @@ export function LoginPage() {
     mutationFn: (v: Record<string, string>) =>
       unwrap(
         authApi.POST('/api/v1/auth/login', {
-          body: { email: v.email!, password: v.password!, client: 'web', device_name: navigator.platform },
+          body: { email: v.email!, password: v.password!, code: v.code ?? '', client: 'web', device_name: navigator.platform },
         }),
       ),
     onSuccess: signIn,
   });
+  // Once asked for, the field stays, so a wrong code can be typed again.
+  const [needsCode, setNeedsCode] = useState(false);
+  if (!needsCode && login.error instanceof ApiError && login.error.code === 'mfa_required') setNeedsCode(true);
   return (
     <Frame title="Sign in" subtitle="Welcome back.">
       <form className="space-y-4" onSubmit={(e) => login.mutate(values(e))}>
         <Input label="Email" name="email" type="email" autoComplete="email" required />
         <Input label="Password" name="password" type="password" autoComplete="current-password" required />
+        {needsCode && <Input label="Sign-in code" name="code" inputMode="numeric" autoComplete="one-time-code" hint="From your authenticator app, or a recovery code." required autoFocus />}
         <ErrorNote error={login.error} />
         <Button type="submit" busy={login.isPending} className="w-full">Sign in</Button>
       </form>

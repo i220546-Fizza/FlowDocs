@@ -7,6 +7,13 @@ export function MoreScreen() {
   const { user, can, signOut } = useAuth();
   return (
     <Screen>
+      {(user?.access === 'lapsed' || user?.access === 'suspended') && (
+        // No prices or payment links here: app stores do not allow them.
+        <Card>
+          <Label bold>This account is read-only.</Label>
+          <Label muted>Ask your Company Admin about it.</Label>
+        </Card>
+      )}
       <Card>
         <Label bold>{user?.name}</Label>
         <Label muted>{user?.email}</Label>
@@ -48,6 +55,9 @@ export function MoreScreen() {
             <Label>Users and roles</Label>
           </Link>
         )}
+        <Link href="/more/account">
+          <Label>My account</Label>
+        </Link>
         <Link href="/more/devices">
           <Label>Signed-in devices</Label>
         </Link>

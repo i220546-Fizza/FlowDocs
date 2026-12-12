@@ -8,6 +8,7 @@ import { Pager } from '../../components/Pager';
 import { useToast } from '../../components/toast';
 import { Button, Card, DataTable, EmptyState, ErrorNote, Input, Modal, PageHeader, Skeleton, Textarea } from '../../components/ui';
 import { useDebounced } from '../../lib';
+import { ImportParties } from './ImportParties';
 import { partyApi, type PartyKind } from './partyApi';
 
 const PAGE = 20;
@@ -21,6 +22,7 @@ export function PartiesPage({ kind }: { kind: PartyKind }) {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<PartyOut | 'new' | null>(null);
   const q = useDebounced(search);
+  const [importing, setImporting] = useState(false);
 
   const parties = useQuery({
     queryKey: [kind, q, archived, page],
@@ -33,8 +35,16 @@ export function PartiesPage({ kind }: { kind: PartyKind }) {
       <PageHeader
         title={many}
         description={`Who you ${kind === 'customers' ? 'bill' : 'buy from'}.`}
-        actions={manage && <Button onClick={() => setEditing('new')}>Add {one.toLowerCase()}</Button>}
+        actions={
+          manage && (
+            <>
+              <Button variant="secondary" onClick={() => setImporting(true)}>Import CSV</Button>
+              <Button onClick={() => setEditing('new')}>Add {one.toLowerCase()}</Button>
+            </>
+          )
+        }
       />
+      {manage && <ImportParties kind={kind} open={importing} onClose={() => setImporting(false)} />}
       <Card>
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <input className="input max-w-xs" aria-label={`Search ${many.toLowerCase()}`} placeholder="Search name, email, phone, city" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />

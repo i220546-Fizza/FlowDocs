@@ -8,10 +8,11 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core import security
+from app.core import secrets_box, security, totp
 from app.core.config import get_settings
 from app.core.permissions import ADMIN_ROLE, DEFAULT_ROLES
 from app.modules.audit import service as audit
+from app.modules.billing import access
 from app.modules.company.models import Company
 from app.modules.identity.deps import permissions_of
 from app.modules.identity.models import AuthSession, Role, RolePermission, User, UserRole
@@ -19,6 +20,15 @@ from app.modules.identity.schemas import Me, RoleRef, TokenResponse
 
 MAX_FAILED_LOGINS = 8
 LOCK_MINUTES = 15
+
+
+class CodeRequired(HTTPException):
+    """The password was right; a second step is needed. Clients look for `code`."""
+
+    code = "mfa_required"
+
+    def __init__(self) -> None:
+        super().__init__(401, "Enter the code from your authenticator app.")
 
 
 def now() -> datetime:
@@ -36,6 +46,9 @@ def me(db: Session, user: User) -> Me:
         currency=company.currency,
         roles=[RoleRef(id=r.id, name=r.name) for r in user.roles],
         permissions=sorted(permissions_of(user)),
+        access=access.state_of(company),
+        mfa_enabled=user.mfa_enabled,
+        is_operator=user.is_operator,
     )
 
 
@@ -108,7 +121,32 @@ def create_company(db: Session, company_name: str, name: str, email: str, passwo
     return user
 
 
-def authenticate(db: Session, email: str, password: str, ip: str | None) -> User:
+def count_failure(db: Session, user: User, ip: str | None) -> None:
+    user.failed_logins += 1
+    if user.failed_logins >= MAX_FAILED_LOGINS:
+        user.locked_until = now() + timedelta(minutes=LOCK_MINUTES)
+        user.failed_logins = 0
+        audit.record(db, user.company_id, user.id, "auth.locked", "user", user.id, ip)
+    db.commit()
+
+
+def use_code(user: User, code: str) -> bool:
+    """Accepts a current authenticator code once, or spends a recovery code."""
+    code = code.replace(" ", "").replace("-", "").lower()
+    secret = secrets_box.open_sealed(user.mfa_secret or "")
+    if secret and len(code) == totp.DIGITS:
+        step = totp.verify(secret, code, user.mfa_last_step)
+        if step:
+            user.mfa_last_step = step
+            return True
+    hashed = security.hash_token(code)
+    if hashed in user.mfa_recovery:
+        user.mfa_recovery = [h for h in user.mfa_recovery if h != hashed]
+        return True
+    return False
+
+
+def authenticate(db: Session, email: str, password: str, ip: str | None, code: str = "") -> User:
     invalid = HTTPException(401, "Email or password is incorrect.")
     user = db.scalar(select(User).where(User.email == email).with_for_update())
     if not user:
@@ -117,15 +155,18 @@ def authenticate(db: Session, email: str, password: str, ip: str | None) -> User
     if user.locked_until and user.locked_until > now():
         raise invalid
     if not security.verify_password(user.password_hash, password):
-        user.failed_logins += 1
-        if user.failed_logins >= MAX_FAILED_LOGINS:
-            user.locked_until = now() + timedelta(minutes=LOCK_MINUTES)
-            user.failed_logins = 0
-            audit.record(db, user.company_id, user.id, "auth.locked", "user", user.id, ip)
-        db.commit()
+        count_failure(db, user, ip)
         raise invalid
     if not user.is_active:
         raise invalid
+    if db.get_one(Company, user.company_id).closed_at:
+        raise HTTPException(401, access.MESSAGES["closed"])
+    if user.mfa_enabled:
+        if not code:
+            raise CodeRequired()
+        if not use_code(user, code):
+            count_failure(db, user, ip)
+            raise HTTPException(401, "That code is not right. Try the newest one.")
     user.failed_logins, user.locked_until = 0, None
     audit.record(db, user.company_id, user.id, "auth.login", "user", user.id, ip)
     return user
@@ -166,7 +207,7 @@ def rotate(db: Session, refresh_token: str) -> TokenResponse:
         db.commit()
         raise expired
     user = db.get_one(User, current.user_id)
-    if not user.is_active:
+    if not user.is_active or db.get_one(Company, user.company_id).closed_at:
         raise expired
     current.rotated_at = now()
     return start_session(db, user, current.client, current.device_name, current.family_id)

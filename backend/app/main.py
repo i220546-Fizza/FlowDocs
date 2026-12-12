@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.modules.analytics.router import router as analytics_router
+from app.modules.billing.router import router as billing_router
 from app.modules.company.router import router as company_router
 from app.modules.documents.router import public as pdf_router
 from app.modules.documents.router import router as documents_router
@@ -16,6 +17,7 @@ from app.modules.notifications.router import router as notifications_router
 from app.modules.parties.router import customers as customers_router
 from app.modules.parties.router import vendors as vendors_router
 from app.modules.payments.router import router as payments_router
+from app.modules.platform.router import router as platform_router
 from app.modules.system.router import router as system_router
 from app.modules.workflows.router import router as workflows_router
 
@@ -56,6 +58,8 @@ def create_app() -> FastAPI:
         payments_router,
         analytics_router,
         intake_router,
+        billing_router,
+        platform_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

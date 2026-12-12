@@ -13,6 +13,7 @@ from app.core.database import SessionLocal
 from app.core.mail import send_system_mail
 from app.core.permissions import ADMIN_ROLE, PERMISSIONS
 from app.modules.audit import service as audit
+from app.modules.billing import access
 from app.modules.company.models import Company
 from app.modules.identity import service
 from app.modules.identity.deps import Context, permissions_of, require
@@ -77,7 +78,12 @@ def ensure_within_own(context: Context, permissions: set[str]) -> None:
 
 @router.get("/users", response_model=list[UserOut], operation_id="listUsers", tags=["users"])
 def list_users(context: Context = Depends(require("users.view"))):
-    return [user_out(u) for u in context.db.scalars(select(User).order_by(User.name))]
+    return [
+        user_out(u)
+        for u in context.db.scalars(
+            select(User).where(User.deleted_at.is_(None)).order_by(User.name)
+        )
+    ]
 
 
 @router.patch("/users/{user_id}", response_model=UserOut, operation_id="updateUser", tags=["users"])
@@ -88,7 +94,7 @@ def update_user(
     # Locking the company row stops two admins from removing each other at the same moment.
     db.execute(select(Company.id).where(Company.id == context.company_id).with_for_update())
     user = db.get(User, user_id)
-    if not user:
+    if not user or user.deleted_at:
         raise HTTPException(404, "User not found.")
     ensure_within_own(context, permissions_of(user))
     if body.is_active is False and user.id == context.user.id:
@@ -105,6 +111,8 @@ def update_user(
             UserRole(company_id=context.company_id, user_id=user.id, role_id=r.id) for r in roles
         )
     if body.is_active is not None:
+        if body.is_active and not user.is_active:
+            access.ensure_seat(db, context.company_id)
         user.is_active = body.is_active
         if not user.is_active:
             service.revoke_user(db, user.id)
@@ -175,6 +183,7 @@ def create_invitation(
         if system.scalar(select(User.id).where(User.email == body.email)):
             raise HTTPException(409, "This email already has a FlowDocs account.")
     db.execute(delete(Invitation).where(Invitation.email == body.email))
+    access.ensure_seat(db, context.company_id)
     token, token_hash = security.new_token()
     invitation = Invitation(
         company_id=context.company_id,

@@ -25,6 +25,8 @@ from sqlalchemy import func, or_, select
 from app.core.database import SessionLocal
 from app.core.ratelimit import limit
 from app.modules.audit import service as audit
+from app.modules.billing import access
+from app.modules.company.models import Company
 from app.modules.files import storage
 from app.modules.files.models import StoredFile
 from app.modules.identity.deps import Context, require
@@ -332,6 +334,7 @@ def receive(
     sender = str(parsed.get("From", ""))
     added = []
     with SessionLocal(info={"company_id": address.company_id}) as db:
+        access.ensure_writable(db.get_one(Company, address.company_id))
         for part in parsed.walk():
             if part.is_multipart() or not part.get_filename():
                 continue
