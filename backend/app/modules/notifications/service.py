@@ -18,6 +18,8 @@ KINDS = {
     "approval_requested": "A document is waiting for your approval",
     "approval_decided": "Your document was approved or rejected",
     "email_failed": "An email could not be delivered",
+    "workflow_notice": "An automation sent you a notice",
+    "workflow_failed": "An automation you set up failed",
 }
 EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
 

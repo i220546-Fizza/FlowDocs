@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
 import jwt
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Response
 from sqlalchemy import and_, func, or_, select
 
 from app.core.config import get_settings
@@ -32,6 +32,7 @@ from app.modules.identity.deps import Context, require
 from app.modules.identity.models import User
 from app.modules.parties.models import Customer, Vendor
 from app.modules.parties.router import like
+from app.workers.dispatch import dispatch_workflows
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 public = APIRouter(tags=["documents"])
@@ -170,9 +171,11 @@ def preview(body: PreviewIn, context: Context = Depends(require("documents.manag
 @router.post("", response_model=DocumentOut, status_code=201, operation_id="createDocument")
 def create_document(
     body: DocumentIn,
+    tasks: BackgroundTasks,
     idempotency_key: Annotated[str | None, Header(max_length=100)] = None,
     context: Context = Depends(require("documents.manage")),
 ):
+    tasks.add_task(dispatch_workflows)
     return detail(context, service.create(context, body, idempotency_key))
 
 
@@ -208,8 +211,10 @@ def update_document(
 def approve_document(
     document_id: uuid.UUID,
     body: Version,
+    tasks: BackgroundTasks,
     context: Context = Depends(require("documents.approve")),
 ):
+    tasks.add_task(dispatch_workflows)
     return detail(context, service.approve(context, document_id, body.version))
 
 

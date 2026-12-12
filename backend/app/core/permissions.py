@@ -13,6 +13,8 @@ PERMISSIONS: dict[str, str] = {
     "documents.approve": "Approve documents",
     "documents.void": "Void approved documents",
     "email.send": "Email documents and see delivery logs",
+    "workflows.view": "See automations and their history",
+    "workflows.manage": "Create and change automations",
 }
 
 ADMIN_ROLE = "Company Admin"  # Always holds every permission and cannot be edited.
@@ -24,8 +26,20 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
     ADMIN_ROLE: ("Full control of the company account", list(PERMISSIONS)),
     "Manager": (
         "Approves documents and oversees the team",
-        [*_PREPARE, _SEND, "parties.manage", "documents.approve", "users.view", "audit.view"],
+        [
+            *_PREPARE,
+            _SEND,
+            "parties.manage",
+            "documents.approve",
+            "users.view",
+            "audit.view",
+            "workflows.view",
+            "workflows.manage",
+        ],
     ),
-    "Accounts Department": ("Handles invoices and payments", [*_PREPARE, _SEND, "parties.manage"]),
+    "Accounts Department": (
+        "Handles invoices and payments",
+        [*_PREPARE, _SEND, "parties.manage", "workflows.view"],
+    ),
     "Employee": ("Prepares documents", _PREPARE),
 }

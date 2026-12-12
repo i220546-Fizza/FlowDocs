@@ -3,9 +3,9 @@
 Business document management and workflow automation: a web app, Android and iOS apps, and one
 FastAPI backend on PostgreSQL.
 
-**Status: milestone 3 (approvals and email).** Companies can manage users, customers, vendors and
-documents, route them for approval, email them as PDFs and see notifications. Workflow automation,
-payments, analytics and document scanning are not built yet.
+**Status: milestone 4 (automations).** Companies can manage users, customers, vendors and
+documents, route them for approval, email them as PDFs, see notifications and automate approvals,
+emails, reminders and follow-ups. Payments, analytics and document scanning are not built yet.
 
 Not yet verified: the mobile app on a real device, delivery through a public mail server, Gmail and
 phone push notifications.

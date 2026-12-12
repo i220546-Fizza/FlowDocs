@@ -13,3 +13,12 @@ def dispatch_email(company_id: uuid.UUID, log_id: uuid.UUID) -> None:
         send_email.apply_async((str(company_id), str(log_id)), retry=False)
     except Exception:  # the minute-by-minute sweep will pick it up
         logger.warning("Could not queue email %s", log_id, exc_info=True)
+
+
+def dispatch_workflows() -> None:
+    from app.workers.tasks import run_workflows
+
+    try:
+        run_workflows.apply_async(retry=False)
+    except Exception:  # the sweep will pick it up
+        logger.warning("Could not queue workflows", exc_info=True)

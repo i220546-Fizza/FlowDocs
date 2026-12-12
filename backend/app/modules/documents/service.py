@@ -27,6 +27,7 @@ from app.modules.documents.schemas import DocumentIn
 from app.modules.documents.types import KINDS
 from app.modules.identity.deps import Context
 from app.modules.parties.models import Customer, Vendor
+from app.modules.workflows import events
 
 
 def company_today(db: Session, company_id: uuid.UUID) -> date:
@@ -187,6 +188,7 @@ def create(context: Context, data: DocumentIn, idempotency_key: str | None) -> D
     db.add(document)
     db.flush()
     event(context, document, "created")
+    events.emit(db, context.company_id, "document.created", document.id)
     db.commit()
     db.refresh(document)
     return document
@@ -250,6 +252,7 @@ def approve(context: Context, document_id: uuid.UUID, version: int) -> Document:
     if document.doc_type == "credit_note":
         refresh_balance(context, document.source_id)
     approvals.close(context, document, "approved")
+    events.emit(context.db, context.company_id, "document.approved", document.id)
     event(context, document, "approved", number=document.number, total=str(document.total))
     context.db.commit()
     context.db.refresh(document)

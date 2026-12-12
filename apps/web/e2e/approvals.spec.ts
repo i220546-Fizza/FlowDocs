@@ -1,9 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { expect, test } from '@playwright/test';
 
-import { OUTBOX } from '../playwright.config';
+import { emailedPath } from './mail';
 
 const PASSWORD = 'correct-horse-battery';
 const run = Date.now();
@@ -45,16 +42,7 @@ test('an employee submits, the owner approves and the invoice is emailed', async
   await page.getByRole('button', { name: 'Send invitation' }).click();
   await expect(page.getByRole('cell', { name: member })).toBeVisible();
 
-  let path = '';
-  await expect
-    .poll(() => {
-      for (const file of readdirSync(OUTBOX)) {
-        const text = readFileSync(join(OUTBOX, file), 'utf8');
-        if (text.startsWith(`To: ${member}\n`)) path = text.match(/https?:\/\/[^/]+(\/\S+)/)?.[1] ?? '';
-      }
-      return path;
-    })
-    .toBeTruthy();
+  const path = await emailedPath(member);
   const context = await browser.newContext();
   const clerk = await context.newPage();
   clerk.on('pageerror', (error) => errors.push(error.message));

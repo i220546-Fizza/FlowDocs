@@ -45,17 +45,22 @@ def fill(text: str, values: dict[str, str]) -> str:
 
 
 def draft_for(db: Session, document: Document, party) -> tuple[str, str]:
+    values = values_for(db, document, party)
+    subject, body = template(db, document.company_id, document.doc_type)
+    return fill(subject, values), fill(body, values)
+
+
+def values_for(db: Session, document: Document, party) -> dict[str, str]:
     company = db.get_one(Company, document.company_id)
-    values = {
+    return {
         "type": KINDS[document.doc_type].title,
         "number": document.number or "",
         "company": company.name,
         "party": party.name,
         "total": f"{document.currency} {document.total:,.2f}",
         "due_date": f"{document.due_date:%d %b %Y}" if document.due_date else "",
+        "balance": f"{document.currency} {document.balance:,.2f}",
     }
-    subject, body = template(db, document.company_id, document.doc_type)
-    return fill(subject, values), fill(body, values)
 
 
 def build(db: Session, log: EmailLog, account: EmailAccount) -> EmailMessage:

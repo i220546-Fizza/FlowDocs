@@ -4,6 +4,7 @@ import app.models  # noqa: F401
 from app.core.database import SessionLocal
 from app.modules.messaging import service
 from app.modules.notifications import service as notifications
+from app.modules.workflows import engine as workflows
 from app.workers.celery_app import celery_app
 
 
@@ -29,3 +30,17 @@ def sweep_emails() -> None:
 def push_notifications() -> None:
     with SessionLocal(info={"system": True}) as session:
         notifications.push_pending(session)
+
+
+@celery_app.task(name="workflows.run", ignore_result=True)
+def run_workflows() -> None:
+    workflows.process_outbox()
+    for company_id, log_id in workflows.run_pending():
+        service.deliver(company_id, log_id)
+
+
+@celery_app.task(name="workflows.scan", ignore_result=True)
+def scan_workflows() -> None:
+    """Finds invoices and quotations that have reached a timed trigger."""
+    workflows.scan_timed()
+    run_workflows()
