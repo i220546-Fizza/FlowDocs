@@ -20,6 +20,9 @@ pnpm install
 (cd backend && alembic upgrade head)
 ```
 
+If `psql` is not available, run `python scripts/create_database.py` instead of the three commands,
+once the backend packages are installed.
+
 The server will not start without a database address and two keys of at least 32 characters.
 None are built into the code.
 
