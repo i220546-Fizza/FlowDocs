@@ -32,3 +32,4 @@ apps/web/test-results/
 
 # Locally stored uploads
 /var/
+*.rdb

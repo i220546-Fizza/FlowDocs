@@ -1,11 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DOC_TYPES, type DocType } from '@flowdocs/api-client';
-import { useState, type ReactNode } from 'react';
+import { lazy, useState, type ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router';
 
 import { ToastProvider } from '../components/toast';
 import { EmptyState, Skeleton } from '../components/ui';
-import { AccountPage } from '../features/account/AccountPage';
 import {
   AcceptInvitationPage,
   ForgotPasswordPage,
@@ -13,7 +12,6 @@ import {
   RegisterPage,
   ResetPasswordPage,
 } from '../features/auth/AuthPages';
-import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { DocumentPage } from '../features/documents/DocumentPage';
 import { DocumentsPage } from '../features/documents/DocumentsPage';
 import { EditDocumentPage, NewDocumentPage } from '../features/documents/EditorPage';
@@ -23,17 +21,21 @@ import { PartiesPage } from '../features/parties/PartiesPage';
 import { ActivityPage } from '../features/settings/ActivityPage';
 import { CompanyPage } from '../features/settings/CompanyPage';
 import { UsersPage } from '../features/settings/UsersPage';
-import { BuilderPage } from '../features/workflows/BuilderPage';
 import { WorkflowsPage } from '../features/workflows/WorkflowsPage';
-import { BillingPage } from '../features/billing/BillingPage';
-import { PlatformPage } from '../features/platform/PlatformPage';
 import { ReviewPage } from '../features/intake/ReviewPage';
 import { StoragePage } from '../features/intake/StoragePage';
-import { CustomerPage } from '../features/parties/CustomerPage';
 import { PaymentsPage } from '../features/payments/PaymentsPage';
-import { ReportsPage } from '../features/reports/ReportsPage';
 import { AppShell } from './AppShell';
 import { AuthProvider, useAuth } from './auth';
+
+// Loaded when first opened, to keep the first screen quick.
+const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const ReportsPage = lazy(() => import('../features/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const BuilderPage = lazy(() => import('../features/workflows/BuilderPage').then((m) => ({ default: m.BuilderPage })));
+const PlatformPage = lazy(() => import('../features/platform/PlatformPage').then((m) => ({ default: m.PlatformPage })));
+const BillingPage = lazy(() => import('../features/billing/BillingPage').then((m) => ({ default: m.BillingPage })));
+const AccountPage = lazy(() => import('../features/account/AccountPage').then((m) => ({ default: m.AccountPage })));
+const CustomerPage = lazy(() => import('../features/parties/CustomerPage').then((m) => ({ default: m.CustomerPage })));
 
 function SignedIn({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();

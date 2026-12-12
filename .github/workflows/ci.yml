@@ -102,3 +102,53 @@ jobs:
           PGPASSWORD: postgres
       - run: pnpm --filter @flowdocs/web exec playwright install --with-deps chromium
       - run: pnpm --filter @flowdocs/web e2e
+
+  containers:
+    # Builds the real images, runs the whole service behind TLS, then backs up and restores it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Write a throwaway configuration
+        run: |
+          cat > deploy/.env <<ENV
+          DOMAIN=localhost
+          DB_PASSWORD=$(openssl rand -hex 16)
+          DB_ADMIN_PASSWORD=$(openssl rand -hex 16)
+          FLOWDOCS_ENVIRONMENT=staging
+          FLOWDOCS_SECRET_KEY=$(openssl rand -hex 32)
+          FLOWDOCS_ENCRYPTION_KEY=$(openssl rand -hex 32)
+          FLOWDOCS_SMTP_HOST=smtp.invalid
+          ENV
+      - run: docker compose -f deploy/compose.yml up -d --build
+      - name: Wait for the service
+        run: |
+          for i in $(seq 60); do
+            curl -skf https://localhost/api/v1/health/ready && exit 0
+            sleep 3
+          done
+          exit 1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @flowdocs/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @flowdocs/web exec playwright test -c playwright.deploy.config.ts
+      - name: Back up, destroy, restore
+        run: |
+          compose="docker compose -f deploy/compose.yml"
+          sql() { $compose exec -T db psql -U postgres -d flowdocs -tAc "$1"; }
+          files() { $compose exec -T api sh -c 'find /data/files -type f | wc -l'; }
+          companies=$(sql 'select count(*) from companies'); stored=$(files)
+          test "$companies" -ge 1 && test "$stored" -ge 1
+          backup=$(deploy/backup.sh "$RUNNER_TEMP/backups")
+          sql 'truncate companies cascade'
+          $compose exec -T api sh -c 'find /data/files -mindepth 1 -delete'
+          deploy/restore.sh "$backup"
+          test "$(sql 'select count(*) from companies')" = "$companies"
+          test "$(files)" = "$stored"
+          # The application role must still see nothing without saying which company it is.
+          test "$(sql 'set role flowdocs; select count(*) from users' | tail -1)" = "0"
+      - if: failure()
+        run: docker compose -f deploy/compose.yml logs --no-color --tail 200

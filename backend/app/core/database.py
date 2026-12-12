@@ -71,3 +71,17 @@ def get_system_session() -> Iterator[Session]:
     """Sees every company. Only for sign-in flows, which run before a company is known."""
     with SessionLocal(info={"system": True}) as session:
         yield session
+
+
+def check_tenant_isolation() -> None:
+    """A deployed server refuses to run with a database role that skips row-level security."""
+    if not get_settings().is_deployed:
+        return
+    with engine.connect() as connection:
+        superuser, bypass = connection.execute(
+            text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
+        ).one()
+    if superuser or bypass:
+        raise RuntimeError(
+            "The database user can bypass row-level security. Connect as an ordinary role."
+        )

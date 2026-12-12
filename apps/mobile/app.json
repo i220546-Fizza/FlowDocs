@@ -11,7 +11,11 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "app.flowdocs.mobile"
+      "package": "app.flowdocs.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#2F3A22"
+      }
     },
     "plugins": [
       "expo-router",
@@ -29,6 +33,7 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "icon": "./assets/icon.png"
   }
 }
