@@ -1,0 +1,26 @@
+node_modules/
+dist/
+build/
+.expo/
+expo-env.d.ts
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+celerybeat-schedule*
+*.log
+.DS_Store
+# Signing keys and store credentials never enter the repository
+*.jks
+*.keystore
+*.p8
+*.p12
+*.pem
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
