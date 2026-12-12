@@ -33,3 +33,9 @@ What is left needs your accounts, your money or your decisions.
 - AI extraction (reading uses OCR and rules; a paid AI service needs your approval)
 - WhatsApp messages
 - Text recognition for languages other than English
+
+## How the phone apps behave without a network
+They show the data last seen (kept for up to 7 days, removed on sign-out) and keep an unsent new
+document until you press Save again. Nothing is sent automatically later. Saved data is inside the
+app's private storage but is not separately encrypted. Set `FLOWDOCS_MIN_MOBILE_VERSION` to make
+older app versions ask for an update.

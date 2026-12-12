@@ -1,11 +1,12 @@
 import { DOC_TYPES, formatMoney, unwrap, type DocType, type DocumentIn, type DocumentOut } from '@flowdocs/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button, Card, Chips, ErrorText, Field, Label, Screen } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { readDraft, removeDraft, saveDraft } from '../../lib/offline';
 
 // Reminders and credit notes start from an invoice, not from this form.
 const TYPES = (Object.keys(DOC_TYPES) as DocType[])
@@ -18,6 +19,12 @@ const DUE = [
   ['30', 'In 30 days'],
 ] as const;
 
+type Draft = {
+  party: { id: string; name: string } | null;
+  due: (typeof DUE)[number][0];
+  lines: Line[];
+  key: string;
+};
 type Line = { description: string; quantity: string; unit_price: string; tax_percent: string; unit: string; discount_percent: string };
 const blank: Line = { description: '', quantity: '1', unit_price: '', tax_percent: '0', unit: '', discount_percent: '0' };
 
@@ -43,8 +50,33 @@ export function CreateScreen() {
   return (
     <Screen>
       <Chips label="Document type" options={TYPES} value={type} onChange={setType} />
-      <Form key={`${type}-${round}`} type={type} onSaved={() => setRound((r) => r + 1)} />
+      <NewForm key={`${type}-${round}`} type={type} onReset={() => setRound((r) => r + 1)} />
     </Screen>
+  );
+}
+
+/** A new document is kept on the phone until the server has it. */
+function NewForm({ type, onReset }: { type: DocType; onReset: () => void }) {
+  const { user } = useAuth();
+  const [stored, setStored] = useState<{ draft: Draft | null } | null>(null);
+  useEffect(() => {
+    void readDraft<Draft>(user!.id, type).then((draft) => setStored({ draft }));
+  }, [user, type]);
+  if (!stored) return <Label muted>Loading…</Label>;
+  return (
+    <>
+      {stored.draft && (
+        <Card>
+          <Label>Your unsent draft is back.</Label>
+          <Button
+            quiet
+            title="Discard draft"
+            onPress={() => void removeDraft(user!.id, type).then(onReset)}
+          />
+        </Card>
+      )}
+      <Form type={type} draft={stored.draft} onSaved={onReset} />
+    </>
   );
 }
 
@@ -65,22 +97,41 @@ export function EditScreen() {
   );
 }
 
-function Form({ type, existing, onSaved }: { type: DocType; existing?: DocumentOut; onSaved: () => void }) {
+function Form({
+  type,
+  existing,
+  draft,
+  onSaved,
+}: {
+  type: DocType;
+  existing?: DocumentOut;
+  draft?: Draft | null;
+  onSaved: () => void;
+}) {
+  const { user } = useAuth();
   const info = DOC_TYPES[type];
   const queries = useQueryClient();
-  const key = useRef(`m-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  // Kept with the draft, so saving again after a lost connection cannot create a second copy.
+  const key = useRef(draft?.key ?? `m-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const [search, setSearch] = useState('');
   const [party, setParty] = useState<{ id: string; name: string } | null>(
     existing
       ? { id: (existing.customer_id ?? existing.vendor_id)!, name: existing.party_name }
-      : null,
+      : (draft?.party ?? null),
   );
-  const [due, setDue] = useState<(typeof DUE)[number][0]>('keep');
+  const [due, setDue] = useState<(typeof DUE)[number][0]>(draft?.due ?? 'keep');
   const [lines, setLines] = useState<Line[]>(
     existing
       ? existing.items.map(({ amount: _amount, ...item }) => ({ ...blank, ...item }))
-      : [blank],
+      : (draft?.lines ?? [blank]),
   );
+
+  const saved = useRef(false);
+  useEffect(() => {
+    const touched = party || lines.some((l) => l.description || l.unit_price);
+    if (existing || saved.current || !touched) return;
+    void saveDraft(user!.id, type, { party, due, lines, key: key.current } satisfies Draft);
+  }, [existing, user, type, party, due, lines]);
 
   const parties = useQuery({
     queryKey: [info.party, 'search', search],
@@ -134,12 +185,16 @@ function Form({ type, existing, onSaved }: { type: DocType; existing?: DocumentO
             }),
           );
     },
-    onSuccess: (saved) => {
-      queries.setQueryData(['document', saved.id], saved);
+    onSuccess: async (result) => {
+      saved.current = true;
+      queries.setQueryData(['document', result.id], result);
       void queries.invalidateQueries({ queryKey: ['documents'] });
-      onSaved();
       if (existing) router.back();
-      else router.push({ pathname: '/documents/[id]', params: { id: saved.id } });
+      else {
+        await removeDraft(user!.id, type);
+        onSaved();
+        router.push({ pathname: '/documents/[id]', params: { id: result.id } });
+      }
     },
   });
 
