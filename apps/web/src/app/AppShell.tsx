@@ -1,4 +1,4 @@
-import { Building2, Contact, FileText, FolderOpen, Home, LogOut, Mail, Menu, Moon, Receipt, ScrollText, Sun, Truck, UserRound, Users, Workflow, type LucideIcon } from 'lucide-react';
+import { Building2, ChartColumn, Contact, FileText, FolderOpen, Home, LogOut, Mail, Menu, Moon, Receipt, ScrollText, Sun, Truck, UserRound, Users, Wallet, Workflow, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 
@@ -14,6 +14,8 @@ export const NAV: NavItem[] = [
   { to: '/documents', label: 'All documents', icon: FolderOpen, permission: 'documents.view' },
   { to: '/customers', label: 'Customers', icon: Contact, permission: 'parties.view' },
   { to: '/vendors', label: 'Vendors', icon: Truck, permission: 'parties.view' },
+  { to: '/payments', label: 'Payments', icon: Wallet, permission: 'payments.view' },
+  { to: '/reports', label: 'Reports', icon: ChartColumn, permission: 'payments.view' },
   { to: '/email', label: 'Email', icon: Mail, permission: 'email.send' },
   { to: '/workflows', label: 'Automations', icon: Workflow, permission: 'workflows.view' },
   { to: '/settings/company', label: 'Company settings', icon: Building2 },

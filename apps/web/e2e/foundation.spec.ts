@@ -49,7 +49,7 @@ test('a company is set up, a colleague joins, and access follows the role', asyn
   await page.reload();
   await expect(page.getByLabel('Tax number')).toHaveValue('1234567-8');
 
-  await page.getByRole('link', { name: 'Users and roles' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Users and roles', exact: true }).click();
   await page.getByRole('button', { name: 'Invite user' }).click();
   await page.getByLabel('Email').fill(member);
   await page.getByLabel('Role').selectOption({ label: 'Employee' });
@@ -64,7 +64,7 @@ test('a company is set up, a colleague joins, and access follows the role', asyn
   await colleague.getByLabel('Password').fill(PASSWORD);
   await colleague.getByRole('button', { name: 'Accept invitation' }).click();
   await expect(colleague.getByRole('heading', { name: 'Welcome, Ali' })).toBeVisible();
-  await expect(colleague.getByRole('link', { name: 'Users and roles' })).toHaveCount(0);
+  await expect(colleague.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Users and roles', exact: true })).toHaveCount(0);
   await colleague.goto('/settings/users');
   await expect(colleague.getByText('You do not have access to this page')).toBeVisible();
 
@@ -107,13 +107,13 @@ test('a company is set up, a colleague joins, and access follows the role', asyn
   // Phone width: the menu is a drawer and nothing scrolls sideways.
   await page.setViewportSize({ width: 390, height: 800 });
   await page.getByRole('button', { name: 'Open menu' }).click();
-  await page.getByRole('link', { name: 'Users and roles' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Users and roles', exact: true }).click();
   await expect(page.getByRole('cell', { name: 'Ali Raza' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({ path: 'e2e/.shots/users-phone.png', fullPage: true });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.screenshot({ path: 'e2e/.shots/users-desktop.png', fullPage: true });
-  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page.getByText('Finish setting up')).toBeVisible();
   await page.screenshot({ path: 'e2e/.shots/dashboard.png' });
 

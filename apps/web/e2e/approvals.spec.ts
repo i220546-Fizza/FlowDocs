@@ -19,7 +19,7 @@ test('an employee submits, the owner approves and the invoice is emailed', async
   await page.getByRole('button', { name: 'Create company' }).click();
   await expect(page.getByRole('heading', { name: 'Company settings' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Customers' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Customers', exact: true }).click();
   await page.getByRole('button', { name: 'Add customer' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Bright Foods');
   await page.getByLabel('Email', { exact: true }).fill('accounts@bright.example');
@@ -35,7 +35,7 @@ test('an employee submits, the owner approves and the invoice is emailed', async
   await page.getByRole('button', { name: 'Save account' }).click();
   await expect(page.getByText('Sending through 127.0.0.1')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Users and roles' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Users and roles', exact: true }).click();
   await page.getByRole('button', { name: 'Invite user' }).click();
   await page.getByLabel('Email').fill(member);
   await page.getByLabel('Role').selectOption({ label: 'Employee' });
@@ -52,7 +52,7 @@ test('an employee submits, the owner approves and the invoice is emailed', async
   await clerk.getByRole('button', { name: 'Accept invitation' }).click();
   await expect(clerk.getByRole('heading', { name: 'Welcome, Usman' })).toBeVisible();
 
-  await clerk.getByRole('link', { name: 'Invoices' }).click();
+  await clerk.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Invoices', exact: true }).click();
   await clerk.getByRole('button', { name: 'New invoice' }).click();
   await clerk.getByLabel('Customer').selectOption({ label: 'Bright Foods' });
   await clerk.getByLabel('Item 1 description').fill('Cotton rolls');

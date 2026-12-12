@@ -23,6 +23,7 @@ export const STATUS_LABELS: Record<Summary['status'], string> = {
   pending_approval: 'Pending approval',
   approved: 'Approved',
   sent: 'Sent',
+  partially_paid: 'Partly paid',
   paid: 'Paid',
   overdue: 'Overdue',
   rejected: 'Rejected',

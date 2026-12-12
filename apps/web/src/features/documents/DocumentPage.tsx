@@ -7,6 +7,8 @@ import { api, useAuth } from '../../app/auth';
 import { useToast } from '../../components/toast';
 import { Button, Card, DataTable, ErrorNote, Modal, PageHeader, Skeleton, Textarea } from '../../components/ui';
 import { SendEmail } from '../email/SendEmail';
+import { PaymentList } from '../payments/PaymentList';
+import { RecordPayment } from '../payments/RecordPayment';
 import { StatusBadge } from './StatusBadge';
 
 export function DocumentPage() {
@@ -69,6 +71,13 @@ function View({ document: d }: { document: DocumentOut }) {
   const [rejecting, setRejecting] = useState(false);
   const [emailing, setEmailing] = useState(false);
   const manage = can('documents.manage');
+  const [paying, setPaying] = useState(false);
+  const approvedInvoice = d.doc_type === 'invoice' && d.lifecycle === 'approved';
+  const payments = useQuery({
+    queryKey: ['payments', 'document', d.id],
+    queryFn: () => unwrap(api.GET('/api/v1/payments', { params: { query: { document_id: d.id } } })),
+    enabled: approvedInvoice && can('payments.view'),
+  });
 
   return (
     <>
@@ -94,6 +103,7 @@ function View({ document: d }: { document: DocumentOut }) {
               <Button variant="secondary" onClick={() => run(() => api.POST('/api/v1/documents/{document_id}/withdraw', path), 'Request withdrawn.')}>Withdraw</Button>
             )}
             {d.lifecycle === 'approved' && can('email.send') && <Button onClick={() => setEmailing(true)}>Email</Button>}
+            {approvedInvoice && Number(d.balance) > 0 && can('payments.manage') && <Button variant="secondary" onClick={() => setPaying(true)}>Record payment</Button>}
           </>
         }
       />
@@ -173,6 +183,15 @@ function View({ document: d }: { document: DocumentOut }) {
           </Card>
         </div>
       </div>
+      {!!payments.data?.items.length && (
+        <Card className="mt-4">
+          <h2 className="mb-3 font-semibold">Payments</h2>
+          <PaymentList payments={payments.data.items} />
+        </Card>
+      )}
+      <Modal title="Record payment" open={paying} onClose={() => setPaying(false)}>
+        {paying && <RecordPayment customerId={d.customer_id!} invoiceId={d.id} onDone={() => setPaying(false)} />}
+      </Modal>
       <Modal title="Reject document" open={rejecting} onClose={() => setRejecting(false)}>
         <form
           className="space-y-3"

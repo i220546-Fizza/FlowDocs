@@ -15,6 +15,11 @@ export function MoreScreen() {
         <Link href="/more/notifications">
           <Label>Notifications</Label>
         </Link>
+        {can('payments.view') && (
+          <Link href="/more/payments">
+            <Label>Payments</Label>
+          </Link>
+        )}
         {can('workflows.view') && (
           <Link href="/more/workflows">
             <Label>Automations</Label>

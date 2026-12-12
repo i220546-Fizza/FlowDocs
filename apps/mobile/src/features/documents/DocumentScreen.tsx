@@ -8,6 +8,7 @@ import { Button, Card, ErrorText, Field, Label, Screen } from '../../components/
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { SendEmail } from '../email/SendEmail';
+import { InvoicePayments } from '../payments/RecordPayment';
 
 export function DocumentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -140,6 +141,9 @@ function Details({ document: d }: { document: DocumentOut }) {
           title="Edit"
           onPress={() => router.push({ pathname: '/documents/edit', params: { id: d.id } })}
         />
+      )}
+      {d.doc_type === 'invoice' && d.lifecycle === 'approved' && can('payments.view') && (
+        <InvoicePayments invoice={{ ...d, customer_id: d.customer_id! }} />
       )}
       {d.lifecycle === 'approved' && can('email.send') && <SendEmail documentId={d.id} />}
       {can('documents.manage') &&

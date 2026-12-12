@@ -1706,6 +1706,7 @@
                     "pending_approval",
                     "approved",
                     "sent",
+                    "partially_paid",
                     "paid",
                     "overdue",
                     "rejected",
@@ -4271,6 +4272,373 @@
           }
         }
       }
+    },
+    "/api/v1/payments": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "List Payments",
+        "operationId": "listPayments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Record",
+        "operationId": "recordPayment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{payment_id}/void": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Reverse",
+        "operationId": "reversePayment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Dashboard",
+        "operationId": "getDashboard",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reports/receivables": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Receivables",
+        "operationId": "getReceivables",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Receivable"
+                  },
+                  "title": "Response Getreceivables"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/receivables.csv": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Receivables Csv",
+        "operationId": "downloadReceivables",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reports/revenue.csv": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Revenue Csv",
+        "operationId": "downloadRevenue",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "default": 12,
+              "title": "Months"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4508,6 +4876,99 @@
         ],
         "title": "Action"
       },
+      "Activity": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "title",
+          "action",
+          "actor_name",
+          "created_at"
+        ],
+        "title": "Activity"
+      },
+      "AllocationIn": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "amount"
+        ],
+        "title": "AllocationIn"
+      },
+      "AllocationOut": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "number",
+          "amount"
+        ],
+        "title": "AllocationOut"
+      },
       "AppConfig": {
         "properties": {
           "min_mobile_version": {
@@ -4568,6 +5029,34 @@
           "created_at"
         ],
         "title": "AuditEntry"
+      },
+      "Automation": {
+        "properties": {
+          "succeeded": {
+            "type": "integer",
+            "title": "Succeeded"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "succeeded",
+          "failed",
+          "skipped",
+          "pending"
+        ],
+        "title": "Automation"
       },
       "Body_uploadBrandingImage": {
         "properties": {
@@ -4839,6 +5328,98 @@
         ],
         "title": "Convert"
       },
+      "Counts": {
+        "properties": {
+          "invoices": {
+            "type": "integer",
+            "title": "Invoices"
+          },
+          "quotations": {
+            "type": "integer",
+            "title": "Quotations"
+          },
+          "pending_approvals": {
+            "type": "integer",
+            "title": "Pending Approvals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invoices",
+          "quotations",
+          "pending_approvals"
+        ],
+        "title": "Counts"
+      },
+      "Dashboard": {
+        "properties": {
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Counts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Activity"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity"
+          },
+          "automation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Automation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failed_emails": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Emails"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counts",
+          "money",
+          "activity",
+          "automation",
+          "failed_emails"
+        ],
+        "title": "Dashboard",
+        "description": "Sections the signed-in person may not see are null."
+      },
       "Definition": {
         "properties": {
           "trigger": {
@@ -5101,6 +5682,7 @@
               "pending_approval",
               "approved",
               "sent",
+              "partially_paid",
               "paid",
               "overdue",
               "rejected",
@@ -5375,6 +5957,7 @@
               "pending_approval",
               "approved",
               "sent",
+              "partially_paid",
               "paid",
               "overdue",
               "rejected",
@@ -5835,6 +6418,34 @@
         ],
         "title": "Invite"
       },
+      "InvoiceStates": {
+        "properties": {
+          "paid": {
+            "type": "integer",
+            "title": "Paid"
+          },
+          "partially_paid": {
+            "type": "integer",
+            "title": "Partially Paid"
+          },
+          "unpaid": {
+            "type": "integer",
+            "title": "Unpaid"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paid",
+          "partially_paid",
+          "unpaid",
+          "overdue"
+        ],
+        "title": "InvoiceStates"
+      },
       "ItemIn": {
         "properties": {
           "description": {
@@ -6177,6 +6788,63 @@
         ],
         "title": "Message"
       },
+      "Money": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "states": {
+            "$ref": "#/components/schemas/InvoiceStates"
+          },
+          "outstanding": {
+            "items": {
+              "$ref": "#/components/schemas/Outstanding"
+            },
+            "type": "array",
+            "title": "Outstanding"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/Month"
+            },
+            "type": "array",
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "states",
+          "outstanding",
+          "months"
+        ],
+        "title": "Money"
+      },
+      "Month": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "invoiced": {
+            "type": "string",
+            "title": "Invoiced"
+          },
+          "collected": {
+            "type": "string",
+            "title": "Collected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "invoiced",
+          "collected"
+        ],
+        "title": "Month"
+      },
       "NotificationOut": {
         "properties": {
           "id": {
@@ -6287,6 +6955,29 @@
           "prefix"
         ],
         "title": "NumberFormatData"
+      },
+      "Outstanding": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "overdue": {
+            "type": "string",
+            "title": "Overdue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "total",
+          "overdue"
+        ],
+        "title": "Outstanding"
       },
       "PartyIn": {
         "properties": {
@@ -6492,6 +7183,172 @@
         ],
         "title": "PartyPage"
       },
+      "PaymentIn": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Paid On"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "bank_transfer",
+              "cash",
+              "cheque",
+              "card",
+              "online",
+              "other"
+            ],
+            "title": "Method"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Reference",
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Notes",
+            "default": ""
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Allocations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "paid_on",
+          "method",
+          "allocations"
+        ],
+        "title": "PaymentIn"
+      },
+      "PaymentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Paid On"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "bank_transfer",
+              "cash",
+              "cheque",
+              "card",
+              "online",
+              "other"
+            ],
+            "title": "Method"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "voided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voided At"
+          },
+          "void_reason": {
+            "type": "string",
+            "title": "Void Reason"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationOut"
+            },
+            "type": "array",
+            "title": "Allocations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "customer_name",
+          "paid_on",
+          "amount",
+          "currency",
+          "method",
+          "reference",
+          "notes",
+          "voided_at",
+          "void_reason",
+          "allocations"
+        ],
+        "title": "PaymentOut"
+      },
+      "PaymentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "PaymentPage"
+      },
       "PdfLink": {
         "properties": {
           "url": {
@@ -6622,6 +7479,60 @@
         ],
         "title": "Readiness"
       },
+      "Receivable": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "current": {
+            "type": "string",
+            "title": "Current"
+          },
+          "days_1_30": {
+            "type": "string",
+            "title": "Days 1 30"
+          },
+          "days_31_60": {
+            "type": "string",
+            "title": "Days 31 60"
+          },
+          "days_61_90": {
+            "type": "string",
+            "title": "Days 61 90"
+          },
+          "over_90": {
+            "type": "string",
+            "title": "Over 90"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "customer_name",
+          "currency",
+          "current",
+          "days_1_30",
+          "days_31_60",
+          "days_61_90",
+          "over_90",
+          "total"
+        ],
+        "title": "Receivable"
+      },
       "Refresh": {
         "properties": {
           "refresh_token": {
@@ -6681,6 +7592,21 @@
           "password"
         ],
         "title": "ResetPassword"
+      },
+      "ReverseIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ReverseIn"
       },
       "RoleIn": {
         "properties": {

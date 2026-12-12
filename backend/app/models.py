@@ -26,6 +26,7 @@ from app.modules.identity.models import (
 from app.modules.messaging.models import EmailAccount, EmailLog, EmailTemplate
 from app.modules.notifications.models import Device, Notification, PushOptOut
 from app.modules.parties.models import Contact, Customer, Vendor
+from app.modules.payments.models import Allocation, Payment
 from app.modules.workflows.models import (
     Execution,
     OutboxEvent,
@@ -35,6 +36,8 @@ from app.modules.workflows.models import (
 )
 
 __all__ = [
+    "Allocation",
+    "Payment",
     "Approval",
     "Execution",
     "OutboxEvent",

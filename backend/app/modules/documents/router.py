@@ -98,10 +98,16 @@ def status_filter(status: str, today: date):
         Document.due_date < today,
     )
     paid = and_(Document.doc_type == "invoice", Document.payment == "paid")
+    partial = and_(Document.doc_type == "invoice", Document.payment == "partial")
     approved = Document.lifecycle == "approved"
     not_settled = and_(
-        approved, func.coalesce(overdue, False).is_(False), func.coalesce(paid, False).is_(False)
+        approved,
+        func.coalesce(overdue, False).is_(False),
+        func.coalesce(paid, False).is_(False),
+        func.coalesce(partial, False).is_(False),
     )
+    if status == "partially_paid":
+        return and_(approved, partial, func.coalesce(overdue, False).is_(False))
     if status == "overdue":
         return and_(approved, overdue)
     if status == "paid":
