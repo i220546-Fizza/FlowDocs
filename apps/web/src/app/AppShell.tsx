@@ -1,7 +1,8 @@
 import { Building2, ChartColumn, Contact, CreditCard, FileText, FolderOpen, Home, Inbox, LogOut, Mail, Menu, Moon, Receipt, ScrollText, ShieldCheck, Sun, Truck, UserRound, Users, Wallet, Workflow, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 
+import { Skeleton } from '../components/ui';
 import { Bell } from '../features/notifications/Bell';
 import { useAuth } from './auth';
 
@@ -117,7 +118,9 @@ export function AppShell() {
           </p>
         )}
         <main className="mx-auto max-w-6xl p-4 sm:p-6" key={location.pathname}>
-          <Outlet />
+          <Suspense fallback={<Skeleton />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

@@ -1,7 +1,11 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
+from app.core.database import check_tenant_isolation
 from app.core.errors import register_error_handlers
 from app.modules.analytics.router import router as analytics_router
 from app.modules.billing.router import router as billing_router
@@ -24,11 +28,18 @@ from app.modules.workflows.router import router as workflows_router
 API_PREFIX = "/api/v1"
 
 
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    check_tenant_isolation()
+    yield
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     docs = None if settings.environment == "production" else f"{API_PREFIX}/docs"
     app = FastAPI(
         title="FlowDocs API",
+        lifespan=lifespan,
         version="0.1.0",
         docs_url=docs,
         redoc_url=None,

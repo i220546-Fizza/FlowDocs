@@ -44,3 +44,23 @@ def test_deployment_requires_safe_account_settings(override, message):
     Settings(_env_file=None, **values)
     with pytest.raises(ValueError, match=message):
         Settings(_env_file=None, **values | override)
+
+
+def test_a_deployed_server_refuses_a_superuser_database_role(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from app.core import database
+    from app.core.config import get_settings
+
+    database.check_tenant_isolation()  # local and test: not checked
+    monkeypatch.setattr(get_settings(), "environment", "production")
+    database.check_tenant_isolation()  # the test role is an ordinary one
+
+    unsafe = MagicMock()
+    unsafe.connect.return_value.__enter__.return_value.execute.return_value.one.return_value = (
+        True,
+        False,
+    )
+    monkeypatch.setattr(database, "engine", unsafe)
+    with pytest.raises(RuntimeError, match="row-level security"):
+        database.check_tenant_isolation()

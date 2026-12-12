@@ -1,7 +1,9 @@
 import uuid
 
+from celery.signals import worker_init
+
 import app.models  # noqa: F401
-from app.core.database import SessionLocal
+from app.core.database import SessionLocal, check_tenant_isolation
 from app.modules.company import lifecycle
 from app.modules.intake import service as intake
 from app.modules.messaging import service
@@ -63,3 +65,12 @@ def sweep_incoming() -> None:
 @celery_app.task(name="company.purge", ignore_result=True)
 def purge_companies() -> None:
     lifecycle.purge_closed()
+
+
+@worker_init.connect
+def refuse_unsafe_database(**_: object) -> None:
+    try:
+        check_tenant_isolation()
+    except RuntimeError as error:
+        # Celery only logs ordinary errors raised here; exiting stops the worker.
+        raise SystemExit(str(error)) from error
