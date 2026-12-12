@@ -65,7 +65,9 @@ test('import, two-step sign-in, a payment confirmed by the operator', async ({ p
   await page.getByRole('button', { name: 'Turn on' }).click();
   await expect(page.getByRole('list', { name: 'Recovery codes' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Sign out', exact: true }).first().click();
+  await page.getByRole('banner').getByRole('button', { name: 'Sign out' }).click();
+  // Wait for the sign-in page: the account page also has fields labelled with "email".
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
