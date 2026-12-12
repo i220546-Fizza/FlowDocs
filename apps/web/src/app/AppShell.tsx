@@ -1,7 +1,8 @@
-import { Building2, Contact, FileText, FolderOpen, Home, LogOut, Menu, Moon, Receipt, ScrollText, Sun, Truck, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { Building2, Contact, FileText, FolderOpen, Home, LogOut, Mail, Menu, Moon, Receipt, ScrollText, Sun, Truck, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 
+import { Bell } from '../features/notifications/Bell';
 import { useAuth } from './auth';
 
 export type NavItem = { to: string; label: string; icon: LucideIcon; permission?: string };
@@ -13,6 +14,7 @@ export const NAV: NavItem[] = [
   { to: '/documents', label: 'All documents', icon: FolderOpen, permission: 'documents.view' },
   { to: '/customers', label: 'Customers', icon: Contact, permission: 'parties.view' },
   { to: '/vendors', label: 'Vendors', icon: Truck, permission: 'parties.view' },
+  { to: '/email', label: 'Email', icon: Mail, permission: 'email.send' },
   { to: '/settings/company', label: 'Company settings', icon: Building2 },
   { to: '/settings/users', label: 'Users and roles', icon: Users, permission: 'users.view' },
   { to: '/settings/activity', label: 'Activity log', icon: ScrollText, permission: 'audit.view' },
@@ -90,6 +92,7 @@ export function AppShell() {
             <Menu size={20} />
           </button>
           <p className="min-w-0 flex-1 truncate text-sm font-medium">{user?.company_name}</p>
+          <Bell />
           <button type="button" onClick={toggle} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} className="rounded p-2 hover:bg-hover">
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>

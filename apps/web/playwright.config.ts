@@ -30,5 +30,15 @@ export default defineConfig({
       },
     },
     { command: 'pnpm dev', url: 'http://localhost:5173', reuseExistingServer: false },
+    // A local mail server that accepts and discards, and the worker that delivers to it.
+    { command: 'python -m aiosmtpd -n -l 127.0.0.1:8026', cwd: backend, port: 8026 },
+    {
+      command: 'celery -A app.workers.celery_app worker --loglevel=info --concurrency=1',
+      cwd: backend,
+      env: { FLOWDOCS_ENVIRONMENT: 'local' },
+      wait: { stdout: /ready\./, stderr: /ready\./ },
+      stderr: 'pipe',
+      stdout: 'pipe',
+    },
   ],
 });

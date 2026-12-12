@@ -13,6 +13,7 @@ export default function MoreLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ title: 'More' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="customers" options={{ title: 'Customers' }} />
       <Stack.Screen name="vendors" options={{ title: 'Vendors' }} />
       <Stack.Screen name="company" options={{ title: 'Company profile' }} />
