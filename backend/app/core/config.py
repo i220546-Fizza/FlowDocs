@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     mail_from: str = "FlowDocs <no-reply@localhost>"
     rate_limit_enabled: bool = True
+    storage_dir: str = str(Path(__file__).resolve().parents[3] / "var" / "files")
+    """Uploaded files. Deployments must point this at persistent, backed-up storage."""
+    public_api_url: str = "http://localhost:8000"
     mail_outbox_dir: str | None = None
     """Local and test only: unsent emails are written here."""
 

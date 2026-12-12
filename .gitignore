@@ -29,3 +29,6 @@ GoogleService-Info.plist
 apps/web/.outbox/
 apps/web/e2e/.shots/
 apps/web/test-results/
+
+# Locally stored uploads
+/var/
