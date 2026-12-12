@@ -21,6 +21,7 @@ test('import, two-step sign-in, a payment confirmed by the operator', async ({ p
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const email = `op${Date.now()}@example.com`;
+  const reference = `TXN-${Date.now()}`;
   await page.goto('/register');
   await page.getByLabel('Company name').fill('Operator Traders');
   await page.getByLabel('Your name').fill('Owner');
@@ -48,11 +49,11 @@ test('import, two-step sign-in, a payment confirmed by the operator', async ({ p
   await expect(page.getByText('Plan added.')).toBeVisible();
 
   await nav.getByRole('link', { name: 'Subscription' }).click();
-  await page.getByLabel('Bank transaction reference').fill('TXN-9');
+  await page.getByLabel('Bank transaction reference').fill(reference);
   await page.getByRole('button', { name: 'I have paid' }).click();
   await expect(page.getByRole('button', { name: 'Waiting to be checked' })).toBeDisabled();
   await nav.getByRole('link', { name: 'Operator console' }).click();
-  await page.getByRole('row', { name: /TXN-9/ }).getByRole('button', { name: 'Money received' }).click();
+  await page.getByRole('row', { name: new RegExp(reference) }).getByRole('button', { name: 'Money received' }).click();
   await expect(page.getByText('Recorded.')).toBeVisible();
   await page.screenshot({ path: 'e2e/.shots/platform.png', fullPage: true });
 
