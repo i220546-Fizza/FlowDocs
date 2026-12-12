@@ -28,7 +28,7 @@ test('a quotation is prepared, approved, printed and turned into an invoice', as
   await page.getByLabel('Upload logo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: LOGO });
   await expect(page.getByRole('img', { name: 'Logo' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Customers' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Customers', exact: true }).click();
   await page.getByRole('button', { name: 'Add customer' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Bright Foods');
   await page.getByLabel('City').fill('Lahore');
@@ -37,7 +37,7 @@ test('a quotation is prepared, approved, printed and turned into an invoice', as
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('cell', { name: 'Bright Foods' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Quotations' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Quotations', exact: true }).click();
   await page.getByRole('button', { name: 'New quotation' }).click();
   await page.getByLabel('Customer').selectOption({ label: 'Bright Foods' });
   await page.getByLabel('Item 1 description').fill('Office chairs');

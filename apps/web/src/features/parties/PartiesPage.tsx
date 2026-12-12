@@ -58,6 +58,18 @@ export function PartiesPage({ kind }: { kind: PartyKind }) {
               { header: 'Email', cell: (p) => p.email },
               { header: 'Phone', cell: (p) => p.phone },
               { header: 'City', cell: (p) => p.city },
+              ...(kind === 'customers'
+                ? [
+                    {
+                      header: 'History',
+                      cell: (party: PartyOut) => (
+                        <Link className="text-primary underline" onClick={(e) => e.stopPropagation()} to={`/customers/${party.id}`}>
+                          Open
+                        </Link>
+                      ),
+                    },
+                  ]
+                : []),
               {
                 header: 'Documents',
                 cell: (p) => (

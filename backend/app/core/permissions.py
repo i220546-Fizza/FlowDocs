@@ -13,6 +13,8 @@ PERMISSIONS: dict[str, str] = {
     "documents.approve": "Approve documents",
     "documents.void": "Void approved documents",
     "email.send": "Email documents and see delivery logs",
+    "payments.view": "See payments, balances and financial reports",
+    "payments.manage": "Record and reverse payments",
     "workflows.view": "See automations and their history",
     "workflows.manage": "Create and change automations",
 }
@@ -35,11 +37,20 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
             "audit.view",
             "workflows.view",
             "workflows.manage",
+            "payments.view",
+            "payments.manage",
         ],
     ),
     "Accounts Department": (
         "Handles invoices and payments",
-        [*_PREPARE, _SEND, "parties.manage", "workflows.view"],
+        [
+            *_PREPARE,
+            _SEND,
+            "parties.manage",
+            "workflows.view",
+            "payments.view",
+            "payments.manage",
+        ],
     ),
     "Employee": ("Prepares documents", _PREPARE),
 }

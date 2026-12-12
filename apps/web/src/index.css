@@ -21,6 +21,15 @@ body {
   font-family: Inter, system-ui, sans-serif;
 }
 
+:root {
+  --chart-1: #5f7a2e;
+  --chart-2: #2a78d6;
+}
+:root[data-theme='dark'] {
+  --chart-1: #7f9c3d;
+  --chart-2: #3987e5;
+}
+
 .input {
   width: 100%;
   border: 1px solid var(--color-line);

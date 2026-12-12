@@ -15,7 +15,15 @@ Long = Annotated[str, Field(max_length=3000)]
 Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 
 Status = Literal[
-    "draft", "pending_approval", "approved", "sent", "paid", "overdue", "rejected", "void"
+    "draft",
+    "pending_approval",
+    "approved",
+    "sent",
+    "partially_paid",
+    "paid",
+    "overdue",
+    "rejected",
+    "void",
 ]
 
 

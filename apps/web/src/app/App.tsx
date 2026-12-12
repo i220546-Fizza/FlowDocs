@@ -25,6 +25,9 @@ import { CompanyPage } from '../features/settings/CompanyPage';
 import { UsersPage } from '../features/settings/UsersPage';
 import { BuilderPage } from '../features/workflows/BuilderPage';
 import { WorkflowsPage } from '../features/workflows/WorkflowsPage';
+import { CustomerPage } from '../features/parties/CustomerPage';
+import { PaymentsPage } from '../features/payments/PaymentsPage';
+import { ReportsPage } from '../features/reports/ReportsPage';
 import { AppShell } from './AppShell';
 import { AuthProvider, useAuth } from './auth';
 
@@ -74,6 +77,9 @@ export function AppRoutes() {
         <Route path="/documents/:id" element={<Guard permission="documents.view"><DocumentPage /></Guard>} />
         <Route path="/documents/:id/edit" element={<Guard permission="documents.manage"><EditDocumentPage /></Guard>} />
         <Route path="/customers" element={<Guard permission="parties.view"><PartiesPage key="customers" kind="customers" /></Guard>} />
+        <Route path="/customers/:id" element={<Guard permission="parties.view"><CustomerPage /></Guard>} />
+        <Route path="/payments" element={<Guard permission="payments.view"><PaymentsPage /></Guard>} />
+        <Route path="/reports" element={<Guard permission="payments.view"><ReportsPage /></Guard>} />
         <Route path="/vendors" element={<Guard permission="parties.view"><PartiesPage key="vendors" kind="vendors" /></Guard>} />
         <Route path="/settings/company" element={<CompanyPage />} />
         <Route path="/settings/users" element={<Guard permission="users.view"><UsersPage /></Guard>} />

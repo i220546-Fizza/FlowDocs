@@ -44,6 +44,8 @@ def status_of(document: Document, today: date) -> str:
             return "paid"
         if document.due_date and document.due_date < today and document.balance > 0:
             return "overdue"
+        if document.payment == "partial":
+            return "partially_paid"
     return "sent" if document.delivery == "sent" else "approved"
 
 
@@ -226,12 +228,18 @@ def credited(db: Session, invoice_id: uuid.UUID) -> Decimal:
 
 
 def refresh_balance(context: Context, invoice_id: uuid.UUID) -> None:
+    from app.modules.payments.service import paid_on_invoice  # payments builds on this module
+
     invoice = get(context, invoice_id, lock=True)
     credit = credited(context.db, invoice_id)
-    if credit > invoice.total:
-        raise HTTPException(409, "Credit notes would be larger than the invoice.")
-    invoice.balance = invoice.total - credit
-    invoice.payment = "paid" if invoice.balance == 0 else "unpaid"
+    paid = paid_on_invoice(context.db, invoice_id)
+    if credit + paid > invoice.total:
+        raise HTTPException(409, "Credit notes would be larger than what is still owed.")
+    invoice.balance = invoice.total - credit - paid
+    if invoice.balance == 0:
+        invoice.payment = "paid"
+    else:
+        invoice.payment = "partial" if paid else "unpaid"
 
 
 def approve(context: Context, document_id: uuid.UUID, version: int) -> Document:
@@ -273,6 +281,10 @@ def void(context: Context, document_id: uuid.UUID, reason: str) -> Document:
         )
         .limit(1)
     )
+    from app.modules.payments.service import paid_on_invoice
+
+    if paid_on_invoice(context.db, document.id):
+        raise HTTPException(409, "Reverse the payments on this invoice first.")
     if dependants:
         raise HTTPException(409, "Void the related credit notes and receipts first.")
     document.lifecycle, document.balance = "void", Decimal(0)

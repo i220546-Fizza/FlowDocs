@@ -34,6 +34,10 @@ export type WorkflowTrigger = Schemas['Trigger'];
 export type WorkflowCondition = Schemas['Condition'];
 export type WorkflowAction = Schemas['Action'];
 export type ExecutionOut = Schemas['ExecutionOut'];
+export type Dashboard = Schemas['Dashboard'];
+export type PaymentOut = Schemas['PaymentOut'];
+export type PaymentIn = Schemas['PaymentIn'];
+export type Receivable = Schemas['Receivable'];
 export type DocType = DocumentSummary['doc_type'];
 export type DocStatus = DocumentSummary['status'];
 

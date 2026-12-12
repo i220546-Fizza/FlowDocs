@@ -1227,6 +1227,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payments */
+        get: operations["listPayments"];
+        put?: never;
+        /** Record */
+        post: operations["recordPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse */
+        post: operations["reversePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard */
+        get: operations["getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receivables */
+        get: operations["getReceivables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/receivables.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receivables Csv */
+        get: operations["downloadReceivables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/revenue.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Revenue Csv */
+        get: operations["downloadRevenue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1352,6 +1455,47 @@ export interface components {
             /** Cc */
             cc?: string[];
         };
+        /** Activity */
+        Activity: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Title */
+            title: string;
+            /** Action */
+            action: string;
+            /** Actor Name */
+            actor_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AllocationIn */
+        AllocationIn: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Amount */
+            amount: number | string;
+        };
+        /** AllocationOut */
+        AllocationOut: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Number */
+            number: string;
+            /** Amount */
+            amount: string;
+        };
         /** AppConfig */
         AppConfig: {
             /** Min Mobile Version */
@@ -1379,6 +1523,17 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** Automation */
+        Automation: {
+            /** Succeeded */
+            succeeded: number;
+            /** Failed */
+            failed: number;
+            /** Skipped */
+            skipped: number;
+            /** Pending */
+            pending: number;
         };
         /** Body_uploadBrandingImage */
         Body_uploadBrandingImage: {
@@ -1536,6 +1691,28 @@ export interface components {
              */
             doc_type: "invoice" | "quotation" | "purchase_order" | "sales_order" | "delivery_note" | "receipt" | "payment_reminder" | "credit_note";
         };
+        /** Counts */
+        Counts: {
+            /** Invoices */
+            invoices: number;
+            /** Quotations */
+            quotations: number;
+            /** Pending Approvals */
+            pending_approvals: number;
+        };
+        /**
+         * Dashboard
+         * @description Sections the signed-in person may not see are null.
+         */
+        Dashboard: {
+            counts: components["schemas"]["Counts"] | null;
+            money: components["schemas"]["Money"] | null;
+            /** Activity */
+            activity: components["schemas"]["Activity"][] | null;
+            automation: components["schemas"]["Automation"] | null;
+            /** Failed Emails */
+            failed_emails: number | null;
+        };
         /** Definition */
         Definition: {
             trigger: components["schemas"]["Trigger"];
@@ -1629,7 +1806,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "draft" | "pending_approval" | "approved" | "sent" | "paid" | "overdue" | "rejected" | "void";
+            status: "draft" | "pending_approval" | "approved" | "sent" | "partially_paid" | "paid" | "overdue" | "rejected" | "void";
             /** Archived At */
             archived_at: string | null;
             /** Customer Id */
@@ -1709,7 +1886,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "draft" | "pending_approval" | "approved" | "sent" | "paid" | "overdue" | "rejected" | "void";
+            status: "draft" | "pending_approval" | "approved" | "sent" | "partially_paid" | "paid" | "overdue" | "rejected" | "void";
             /** Archived At */
             archived_at: string | null;
         };
@@ -1888,6 +2065,17 @@ export interface components {
              */
             role_id: string;
         };
+        /** InvoiceStates */
+        InvoiceStates: {
+            /** Paid */
+            paid: number;
+            /** Partially Paid */
+            partially_paid: number;
+            /** Unpaid */
+            unpaid: number;
+            /** Overdue */
+            overdue: number;
+        };
         /** ItemIn */
         ItemIn: {
             /** Description */
@@ -2039,6 +2227,28 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /** Money */
+        Money: {
+            /** Currency */
+            currency: string;
+            states: components["schemas"]["InvoiceStates"];
+            /** Outstanding */
+            outstanding: components["schemas"]["Outstanding"][];
+            /** Months */
+            months: components["schemas"]["Month"][];
+        };
+        /** Month */
+        Month: {
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Invoiced */
+            invoiced: string;
+            /** Collected */
+            collected: string;
+        };
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -2078,6 +2288,15 @@ export interface components {
             doc_type: "invoice" | "quotation" | "purchase_order" | "sales_order" | "delivery_note" | "receipt" | "payment_reminder" | "credit_note";
             /** Prefix */
             prefix: string;
+        };
+        /** Outstanding */
+        Outstanding: {
+            /** Currency */
+            currency: string;
+            /** Total */
+            total: string;
+            /** Overdue */
+            overdue: string;
         };
         /** PartyIn */
         PartyIn: {
@@ -2192,6 +2411,82 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PaymentIn */
+        PaymentIn: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "bank_transfer" | "cash" | "cheque" | "card" | "online" | "other";
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Allocations */
+            allocations: components["schemas"]["AllocationIn"][];
+        };
+        /** PaymentOut */
+        PaymentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "bank_transfer" | "cash" | "cheque" | "card" | "online" | "other";
+            /** Reference */
+            reference: string;
+            /** Notes */
+            notes: string;
+            /** Voided At */
+            voided_at: string | null;
+            /** Void Reason */
+            void_reason: string;
+            /** Allocations */
+            allocations: components["schemas"]["AllocationOut"][];
+        };
+        /** PaymentPage */
+        PaymentPage: {
+            /** Items */
+            items: components["schemas"]["PaymentOut"][];
+            /** Total */
+            total: number;
+        };
         /** PdfLink */
         PdfLink: {
             /** Url */
@@ -2242,6 +2537,30 @@ export interface components {
             /** Queue */
             queue: boolean;
         };
+        /** Receivable */
+        Receivable: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Currency */
+            currency: string;
+            /** Current */
+            current: string;
+            /** Days 1 30 */
+            days_1_30: string;
+            /** Days 31 60 */
+            days_31_60: string;
+            /** Days 61 90 */
+            days_61_90: string;
+            /** Over 90 */
+            over_90: string;
+            /** Total */
+            total: string;
+        };
         /** Refresh */
         Refresh: {
             /** Refresh Token */
@@ -2260,6 +2579,11 @@ export interface components {
             token: string;
             /** Password */
             password: string;
+        };
+        /** ReverseIn */
+        ReverseIn: {
+            /** Reason */
+            reason: string;
         };
         /** RoleIn */
         RoleIn: {
@@ -3672,7 +3996,7 @@ export interface operations {
         parameters: {
             query?: {
                 doc_type?: ("invoice" | "quotation" | "purchase_order" | "sales_order" | "delivery_note" | "receipt" | "payment_reminder" | "credit_note") | null;
-                status?: ("draft" | "pending_approval" | "approved" | "sent" | "paid" | "overdue" | "rejected" | "void") | null;
+                status?: ("draft" | "pending_approval" | "approved" | "sent" | "partially_paid" | "paid" | "overdue" | "rejected" | "void") | null;
                 q?: string;
                 customer_id?: string | null;
                 vendor_id?: string | null;
@@ -5231,6 +5555,212 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listPayments: {
+        parameters: {
+            query?: {
+                customer_id?: string | null;
+                document_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recordPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reversePayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
+    getReceivables: {
+        parameters: {
+            query?: {
+                customer_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receivable"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    downloadReceivables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    downloadRevenue: {
+        parameters: {
+            query?: {
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
