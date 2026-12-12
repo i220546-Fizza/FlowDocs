@@ -9,7 +9,7 @@ export default function MoreLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: theme.sidebar },
         headerTintColor: theme.onSidebar,
-        contentStyle: { backgroundColor: theme.background },
+        contentStyle: { backgroundColor: theme.subtle },
       }}
     >
       <Stack.Screen name="index" options={{ title: 'More' }} />

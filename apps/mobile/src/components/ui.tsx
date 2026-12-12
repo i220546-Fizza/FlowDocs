@@ -16,7 +16,7 @@ export function Screen({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
   return (
     <ScrollView
-      style={{ backgroundColor: theme.background }}
+      style={{ backgroundColor: theme.subtle }}
       contentContainerStyle={styles.screen}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"

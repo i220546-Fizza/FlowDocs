@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Button, Card, ErrorText, Label, Screen } from '../../components/ui';
+import { useTheme } from '../../lib/theme';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 
@@ -16,6 +17,7 @@ export function HomeScreen() {
     refetchOnMount: 'always',
   });
   const d = dashboard.data;
+  const theme = useTheme();
   const month = d?.money?.months.at(-1);
   const largest = Math.max(
     1,
@@ -63,7 +65,7 @@ export function HomeScreen() {
                 style={{
                   height: 6,
                   borderRadius: 3,
-                  backgroundColor: '#5f7a2e',
+                  backgroundColor: theme.primary,
                   width: `${(Number(m.collected) / largest) * 100}%`,
                 }}
               />

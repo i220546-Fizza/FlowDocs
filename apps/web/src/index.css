@@ -11,6 +11,14 @@
   --color-sidebar: var(--fd-sidebar);
   --color-on-sidebar: var(--fd-on-sidebar);
   --color-danger: var(--fd-danger);
+  --color-subtle: var(--fd-subtle);
+  --color-accent: var(--fd-accent);
+  --color-accent-text: var(--fd-accent-text);
+  --color-sea: var(--fd-sea);
+  --color-sea-text: var(--fd-sea-text);
+  --color-mustard: var(--fd-mustard);
+  --color-mustard-text: var(--fd-mustard-text);
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
   --color-line: color-mix(in srgb, var(--fd-text) 12%, transparent);
   --color-hover: color-mix(in srgb, var(--fd-text) 5%, transparent);
 }
@@ -18,22 +26,23 @@
 body {
   background: var(--fd-background);
   color: var(--fd-text);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  line-height: 1.55;
 }
 
 :root {
-  --chart-1: #5f7a2e;
-  --chart-2: #2a78d6;
+  --chart-1: #667f33;
+  --chart-2: #1f97a6;
 }
 :root[data-theme='dark'] {
-  --chart-1: #7f9c3d;
-  --chart-2: #3987e5;
+  --chart-1: #7f9a45;
+  --chart-2: #3fa7c0;
 }
 
 .input {
   width: 100%;
   border: 1px solid var(--color-line);
-  border-radius: 0.5rem;
+  border-radius: 0.375rem;
   background: var(--fd-surface);
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
