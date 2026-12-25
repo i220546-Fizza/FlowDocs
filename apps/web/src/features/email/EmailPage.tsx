@@ -141,7 +141,17 @@ function Account() {
     toast(message);
   };
   const save = useMutation({ mutationFn: (body: AccountIn) => unwrap(api.PUT('/api/v1/email/account', { body })), onSuccess: done('Sending account saved.') });
-  const remove = useMutation({ mutationFn: () => unwrap(api.DELETE('/api/v1/email/account')), onSuccess: done('Sending account removed.') });
+  const [removing, setRemoving] = useState(false);
+  const [useGmail, setUseGmail] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/v1/email/account')),
+    onSuccess: () => {
+      setRemoving(false);
+      setUseGmail(false);
+      done('Sending account removed.')();
+    },
+    onError: (error) => toast(`Could not remove the sending account. ${error.message}`, true),
+  });
   const gmail = useMutation({
     mutationFn: () => unwrap(api.POST('/api/v1/email/google/connect')),
     onSuccess: ({ url }) => window.location.assign(url),
@@ -153,7 +163,6 @@ function Account() {
     onSuccess: (result) => toast(result.detail, !result.sent),
     onError: (error) => toast(error.message, true),
   });
-  const [useGmail, setUseGmail] = useState(false);
   if (account.error) return <ErrorNote error={account.error} />;
   if (!account.data) return <Skeleton />;
   const a = account.data;
@@ -182,7 +191,13 @@ function Account() {
         <div className="flex gap-2">
           {editable && a.gmail_available && <Button variant="secondary" busy={gmail.isPending} onClick={() => gmail.mutate()}>Connect Gmail</Button>}
           {editable && a.provider && <Button variant="secondary" busy={test.isPending} onClick={() => test.mutate()}>Send test email</Button>}
-          {editable && a.provider && <Button variant="danger" onClick={() => remove.mutate()}>Remove</Button>}
+          {editable && a.provider && !removing && <Button variant="danger" onClick={() => setRemoving(true)}>Remove</Button>}
+          {editable && a.provider && removing && (
+            <>
+              <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>Yes, remove it</Button>
+              <Button variant="secondary" onClick={() => setRemoving(false)}>Keep it</Button>
+            </>
+          )}
         </div>
         {!a.gmail_available && <p className="w-full text-xs text-muted">Gmail sign-in is not configured on this server. Use SMTP below.</p>}
         {test.data && <p role="status" className={`w-full text-sm ${test.data.sent ? '' : 'text-danger'}`}>{test.data.detail}</p>}
