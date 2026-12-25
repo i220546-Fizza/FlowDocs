@@ -32,8 +32,10 @@ for _ in $(seq 60); do
 done
 curl -sf http://localhost:10000/api/v1/health/ready
 curl -sf http://localhost:10000/api/v1/health
-curl -sf http://localhost:10000/ | grep -q 'id="root"'
-curl -sf http://localhost:10000/invoices | grep -q 'id="root"'   # a page address opens the app
+home=$(curl -sf http://localhost:10000/)
+grep -q 'id="root"' <<<"$home"
+page=$(curl -sf http://localhost:10000/invoices)   # a page address opens the app
+grep -q 'id="root"' <<<"$page"
 docker top smoke-app -eo user,args | grep -E 'uvicorn|celery|caddy'
 # The programs run as the application user, not as root, and the disk is writable by the application user.
 test "$(docker top smoke-app -eo user,args | grep -E 'uvicorn|celery|caddy' | grep -Evc '^(flowdocs|10001) ')" = "0"
