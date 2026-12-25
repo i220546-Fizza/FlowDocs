@@ -2,6 +2,7 @@
 
 import base64
 import ipaddress
+import logging
 import smtplib
 import socket
 import ssl
@@ -15,6 +16,7 @@ from app.modules.messaging.models import EmailAccount
 
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - an address
 GMAIL_SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
+logger = logging.getLogger("flowdocs")
 SMTP_PORTS = {25, 465, 587, 2525}
 GMAIL_HINT = (
     " Gmail needs an App Password (Google Account, Security, 2-Step Verification, App passwords),"
@@ -42,6 +44,12 @@ def check_server(host: str, port: int, security: str) -> None:
         raise SendError("The mail server name was not found.", retry=True) from error
     if any(not ipaddress.ip_address(a).is_global for a in addresses):
         raise SendError("That mail server address is not allowed.", retry=False)
+
+
+def reason(error: Exception) -> str:
+    """The kind of failure and a short detail, so a person can tell what went wrong."""
+    detail = " ".join(str(error).split())[:120]
+    return f"{type(error).__name__}: {detail}" if detail else type(error).__name__
 
 
 def send_smtp(account: EmailAccount, message: EmailMessage) -> None:
@@ -75,9 +83,15 @@ def send_smtp(account: EmailAccount, message: EmailMessage) -> None:
         detail = error.smtp_error.decode(errors="replace")[:200]
         raise SendError(f"{error.smtp_code} {detail}", retry=error.smtp_code < 500) from error
     except ssl.SSLError as error:
-        raise SendError("A secure connection could not be made.", False) from error
+        logger.warning("Secure connection to %s failed", account.host, exc_info=True)
+        raise SendError(
+            f"A secure connection could not be made ({reason(error)}).", retry=False
+        ) from error
     except (OSError, smtplib.SMTPException) as error:
-        raise SendError("The mail server could not be reached.", retry=True) from error
+        logger.warning("Could not reach %s:%s", account.host, account.port, exc_info=True)
+        raise SendError(
+            f"The mail server could not be reached ({reason(error)}).", retry=True
+        ) from error
 
 
 def send_gmail(account: EmailAccount, message: EmailMessage) -> None:

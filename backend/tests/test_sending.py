@@ -2,6 +2,9 @@
 
 import email
 import uuid
+from email.message import EmailMessage
+
+import pytest
 
 from app.modules.messaging import service
 from app.workers import dispatch
@@ -158,3 +161,20 @@ def test_gmail_app_passwords_are_saved_without_spaces(owner):
     with SessionLocal(info={"company_id": owner.user["company_id"]}) as db:
         saved = db.get(EmailAccount, uuid.UUID(owner.user["company_id"]))
         assert open_sealed(saved.secret) == "abcdefghijklmnop"
+
+
+def test_an_unreachable_mail_server_says_why():
+    from unittest import mock
+
+    from app.modules.messaging import providers
+
+    account = mock.Mock(
+        host="smtp.example.com", port=587, security="starttls", username="", secret=""
+    )
+    with (
+        mock.patch.object(providers, "check_server"),
+        mock.patch("smtplib.SMTP", side_effect=TimeoutError("timed out")),
+        pytest.raises(providers.SendError) as caught,
+    ):
+        providers.send_smtp(account, EmailMessage())
+    assert "TimeoutError: timed out" in str(caught.value) and caught.value.retry
