@@ -36,8 +36,8 @@ home=$(curl -sf http://localhost:10000/)
 grep -q 'id="root"' <<<"$home"
 page=$(curl -sf http://localhost:10000/invoices)   # a page address opens the app
 grep -q 'id="root"' <<<"$page"
-docker top smoke-app -eo user,args | grep -E 'uvicorn|celery|caddy'
+docker top smoke-app -eo pid,user,args | grep -E 'uvicorn|celery|caddy'
 # The programs run as the application user, not as root, and the disk is writable by the application user.
-test "$(docker top smoke-app -eo user,args | grep -E 'uvicorn|celery|caddy' | grep -Evc '^(flowdocs|10001) ')" = "0"
+test "$(docker top smoke-app -eo pid,user,args | grep -E 'uvicorn|celery|caddy' | grep -Evc '^ *[0-9]+ +(flowdocs|10001) ')" = "0"
 docker exec smoke-app setpriv --reuid=10001 --regid=10001 --clear-groups touch /data/files/probe
 docker stats --no-stream --format 'memory used: {{.MemUsage}}' smoke-app

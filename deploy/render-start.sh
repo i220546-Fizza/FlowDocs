@@ -18,7 +18,7 @@ export PORT="${PORT:-10000}"
 
 mkdir -p "$FLOWDOCS_STORAGE_DIR"
 chown flowdocs "$FLOWDOCS_STORAGE_DIR"
-as_app() { setpriv --reuid=10001 --regid=10001 --clear-groups "$@"; }
+as_app() { setpriv --reuid=10001 --regid=10001 --clear-groups env HOME=/home/flowdocs "$@"; }
 
 as_app alembic upgrade head
 
