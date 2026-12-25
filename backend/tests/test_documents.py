@@ -234,13 +234,25 @@ def test_pdf_shows_the_document(owner):
     hostile = "<b>not markup</b> & <img src=x>"
     items = [{"description": hostile, "quantity": "2", "unit_price": "1500"}]
     draft = create(owner, body(customer, items=items, notes="Thank you"))
-    text = pdf_text(owner, draft)
+    text = " ".join(pdf_text(owner, draft).split())
     assert "DRAFT" in text and hostile in text and "3,000.00" in text and "Bright Foods" in text
     approved = approve(owner, draft)
     text = pdf_text(owner, approved)
     assert approved["number"] in text and "DRAFT" not in text
     note = create(owner, body(customer, "delivery_note"))
     assert "Unit price" not in pdf_text(owner, note)
+
+
+def test_invoice_pdf_lists_every_item_with_quantity_and_unit(owner):
+    customer = party(owner)
+    items = [
+        {"description": "Rice", "quantity": "5", "unit": "kg", "unit_price": "200"},
+        {"description": "Cooking oil", "quantity": "12", "unit": "litre", "unit_price": "450"},
+        {"description": "Delivery", "quantity": "1", "unit": "trip", "unit_price": "1000"},
+    ]
+    text = pdf_text(owner, create(owner, body(customer, items=items)))
+    for expected in ("Rice", "Cooking oil", "Delivery", "kg", "litre", "trip", "Unit", "7,400.00"):
+        assert expected in text
 
 
 def test_pdf_links_cannot_be_forged(owner):

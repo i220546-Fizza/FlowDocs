@@ -11,7 +11,12 @@ from app.modules.workflows import engine
 from app.modules.workflows.examples import EXAMPLES
 from app.modules.workflows.models import Workflow
 from tests.test_documents import approve, body, create, party
-from tests.test_email import ACCOUNT, logs, send_by_hand_only, smtp  # noqa: F401  (smtp is a fixture)
+from tests.test_email import (  # noqa: F401  (smtp is a fixture)
+    ACCOUNT,
+    logs,
+    send_by_hand_only,
+    smtp,
+)
 
 APPROVAL = {
     "trigger": {"type": "document.created", "doc_type": "invoice"},

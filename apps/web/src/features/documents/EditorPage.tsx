@@ -262,7 +262,7 @@ function Preview({ title, company, party, date, lines, totals, currency, priced,
             {lines.map((l, i) => (
               <tr key={l.key} className="border-b border-neutral-200 align-top">
                 <td className="px-2 py-1 wrap-anywhere">{l.description}</td>
-                <td className="px-2 py-1 text-right">{l.quantity}</td>
+                <td className="px-2 py-1 text-right">{l.unit ? `${l.quantity} ${l.unit}` : l.quantity}</td>
                 {priced && <td className="px-2 py-1 text-right tabular-nums">{totals?.amounts[i] ? plain(totals.amounts[i]) : ''}</td>}
               </tr>
             ))}
