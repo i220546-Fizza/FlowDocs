@@ -3,6 +3,8 @@
 import logging
 import uuid
 
+from app.modules.messaging import service
+
 logger = logging.getLogger("flowdocs")
 
 
@@ -11,8 +13,10 @@ def dispatch_email(company_id: uuid.UUID, log_id: uuid.UUID) -> None:
 
     try:
         send_email.apply_async((str(company_id), str(log_id)), retry=False)
-    except Exception:  # the minute-by-minute sweep will pick it up
-        logger.warning("Could not queue email %s", log_id, exc_info=True)
+    except Exception:
+        # Without a queue there is no scheduler to retry either, so send now and report the result.
+        logger.warning("No queue for email %s; sending from this process", log_id, exc_info=True)
+        service.deliver(company_id, log_id, retries=False)
 
 
 def dispatch_workflows() -> None:

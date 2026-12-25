@@ -749,6 +749,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{document_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Document
+         * @description Approve and email a draft: an approver's action, unless the company needs no approval.
+         */
+        post: operations["sendDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{document_id}/submit": {
         parameters: {
             query?: never;
@@ -1044,6 +1064,44 @@ export interface paths {
         post?: never;
         /** Remove Account */
         delete: operations["removeEmailAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/account/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Account
+         * @description Sends a short message to the person asking, and says at once what happened.
+         */
+        post: operations["testEmailAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rules */
+        get: operations["getSendingRules"];
+        /** Save Rules */
+        put: operations["saveSendingRules"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2496,6 +2554,11 @@ export interface components {
             items: components["schemas"]["ItemOut"][];
             /** Converts To */
             converts_to: ("invoice" | "quotation" | "purchase_order" | "sales_order" | "delivery_note" | "receipt" | "payment_reminder" | "credit_note")[];
+            /**
+             * Email Notice
+             * @default
+             */
+            email_notice: string;
         };
         /** DocumentPage */
         DocumentPage: {
@@ -3519,6 +3582,17 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** SendingRules */
+        SendingRules: {
+            /** Invoice Needs Approval */
+            invoice_needs_approval: boolean;
+            /** Invoice Auto Send */
+            invoice_auto_send: boolean;
+            /** Quotation Needs Approval */
+            quotation_needs_approval: boolean;
+            /** Quotation Auto Send */
+            quotation_auto_send: boolean;
+        };
         /** SessionOut */
         SessionOut: {
             /**
@@ -3659,6 +3733,13 @@ export interface components {
             subject: string;
             /** Body */
             body: string;
+        };
+        /** TestResult */
+        TestResult: {
+            /** Sent */
+            sent: boolean;
+            /** Detail */
+            detail: string;
         };
         /** TokenResponse */
         TokenResponse: {
@@ -5352,6 +5433,41 @@ export interface operations {
             };
         };
     };
+    sendDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Version"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     submitDocument: {
         parameters: {
             query?: never;
@@ -6093,6 +6209,79 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    testEmailAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
+                };
+            };
+        };
+    };
+    getSendingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingRules"];
+                };
+            };
+        };
+    };
+    saveSendingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendingRules"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendingRules"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

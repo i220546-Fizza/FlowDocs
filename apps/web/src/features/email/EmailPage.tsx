@@ -7,10 +7,10 @@ import { api, useAuth } from '../../app/auth';
 import { Pager } from '../../components/Pager';
 import { useToast } from '../../components/toast';
 import { Badge, Button, Card, DataTable, EmptyState, ErrorNote, Field, Input, PageHeader, Skeleton, Textarea } from '../../components/ui';
+import { SendingRules } from './SendingRules';
+import { EMAIL_STATUS as STATUS, emailTone, type EmailStatus as Status } from './status';
 
 const TABS = { logs: 'Delivery log', templates: 'Templates', account: 'Sending account' } as const;
-const STATUS = { queued: 'Waiting', sending: 'Sending', sent: 'Accepted by mail server', failed: 'Failed' } as const;
-type Status = keyof typeof STATUS;
 
 export function EmailPage() {
   const [params, setParams] = useSearchParams();
@@ -61,7 +61,7 @@ function Logs() {
       </select>
       <ErrorNote error={logs.error} />
       {logs.isPending && <Skeleton />}
-      {logs.data?.items.length === 0 && <EmptyState title="No emails yet">Open an approved document and choose Email.</EmptyState>}
+      {logs.data?.items.length === 0 && <EmptyState title="No emails yet">Approve an invoice, or send a quotation, and it appears here.</EmptyState>}
       {!!logs.data?.items.length && (
         <DataTable
           rows={logs.data.items}
@@ -74,7 +74,7 @@ function Logs() {
               header: 'Status',
               cell: (l) => (
                 <span>
-                  <Badge tone={l.status === 'failed' ? 'bad' : l.status === 'sent' ? 'good' : 'neutral'}>{STATUS[l.status]}</Badge>
+                  <Badge tone={emailTone(l.status)}>{STATUS[l.status]}</Badge>
                   {l.error && <span className="block text-xs text-danger">{l.error}</span>}
                 </span>
               ),
@@ -141,16 +141,32 @@ function Account() {
     toast(message);
   };
   const save = useMutation({ mutationFn: (body: AccountIn) => unwrap(api.PUT('/api/v1/email/account', { body })), onSuccess: done('Sending account saved.') });
-  const remove = useMutation({ mutationFn: () => unwrap(api.DELETE('/api/v1/email/account')), onSuccess: done('Sending account removed.') });
+  const [removing, setRemoving] = useState(false);
+  const [useGmail, setUseGmail] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/v1/email/account')),
+    onSuccess: () => {
+      setRemoving(false);
+      setUseGmail(false);
+      done('Sending account removed.')();
+    },
+    onError: (error) => toast(`Could not remove the sending account. ${error.message}`, true),
+  });
   const gmail = useMutation({
     mutationFn: () => unwrap(api.POST('/api/v1/email/google/connect')),
     onSuccess: ({ url }) => window.location.assign(url),
     onError: (error) => toast(error.message, true),
   });
 
+  const test = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/email/account/test')),
+    onSuccess: (result) => toast(result.detail, !result.sent),
+    onError: (error) => toast(error.message, true),
+  });
   if (account.error) return <ErrorNote error={account.error} />;
   if (!account.data) return <Skeleton />;
   const a = account.data;
+  const shown = useGmail ? { ...a, host: 'smtp.gmail.com', port: 587, security: 'starttls' } : a;
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -174,22 +190,40 @@ function Account() {
         </p>
         <div className="flex gap-2">
           {editable && a.gmail_available && <Button variant="secondary" busy={gmail.isPending} onClick={() => gmail.mutate()}>Connect Gmail</Button>}
-          {editable && a.provider && <Button variant="danger" onClick={() => remove.mutate()}>Remove</Button>}
+          {editable && a.provider && <Button variant="secondary" busy={test.isPending} onClick={() => test.mutate()}>Send test email</Button>}
+          {editable && a.provider && !removing && <Button variant="danger" onClick={() => setRemoving(true)}>Remove</Button>}
+          {editable && a.provider && removing && (
+            <>
+              <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>Yes, remove it</Button>
+              <Button variant="secondary" onClick={() => setRemoving(false)}>Keep it</Button>
+            </>
+          )}
         </div>
         {!a.gmail_available && <p className="w-full text-xs text-muted">Gmail sign-in is not configured on this server. Use SMTP below.</p>}
+        {test.data && <p role="status" className={`w-full text-sm ${test.data.sent ? '' : 'text-danger'}`}>{test.data.detail}</p>}
       </Card>
+      <SendingRules editable={editable} />
       {editable && <InboundMail />}
       {editable && (
         <Card>
-          <h2 className="mb-3 font-semibold">SMTP server</h2>
-          <form key={a.provider ?? 'none'} className="space-y-3" onSubmit={submit}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">SMTP server</h2>
+            <Button variant="secondary" onClick={() => setUseGmail(true)}>Fill in Gmail settings</Button>
+          </div>
+          {(useGmail || a.host === 'smtp.gmail.com') && (
+            <p className="mb-3 rounded-md bg-subtle px-3 py-2 text-sm">
+              Use your full Gmail address for the From address and Username. The password must be a Google <b>App Password</b>, not your normal one:
+              turn on 2-Step Verification in your Google Account, then create one under App passwords.
+            </p>
+          )}
+          <form key={`${a.provider ?? 'none'}${useGmail}`} className="space-y-3" onSubmit={submit}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Input label="From address" name="from_email" type="email" required defaultValue={a.from_email} />
               <Input label="From name" name="from_name" defaultValue={a.from_name} />
-              <Input label="Server" name="host" required defaultValue={a.host} />
-              <Input label="Port" name="port" type="number" required defaultValue={a.port} />
+              <Input label="Server" name="host" required defaultValue={shown.host} />
+              <Input label="Port" name="port" type="number" required defaultValue={shown.port} />
               <Field label="Security">
-                <select name="security" className="input" defaultValue={a.security}>
+                <select name="security" className="input" defaultValue={shown.security}>
                   <option value="starttls">STARTTLS</option>
                   <option value="tls">TLS</option>
                   <option value="none">None (local testing only)</option>

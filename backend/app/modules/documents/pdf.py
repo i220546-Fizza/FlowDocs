@@ -125,8 +125,8 @@ def render(
     head = ParagraphStyle("head", parent=BOLD, textColor=colors.white)
     head_right = ParagraphStyle("headRight", parent=head, alignment=TA_RIGHT)
     if kind.priced:
-        rows = [["#", "Description", "Qty", "Unit price", "Disc.", "Tax %", "Amount"]]
-        shares = [0.05, 0.36, 0.11, 0.16, 0.08, 0.08, 0.16]
+        rows = [["#", "Description", "Qty", "Unit", "Unit price", "Disc.", "Tax %", "Amount"]]
+        shares = [0.04, 0.35, 0.08, 0.08, 0.14, 0.06, 0.06, 0.19]
     else:
         rows = [["#", "Description", "Qty", "Unit"]]
         shares = [0.07, 0.66, 0.15, 0.12]
@@ -136,6 +136,7 @@ def render(
         row = [text(str(item.position)), text(item.description), text(quantity, RIGHT)]
         if kind.priced:
             row += [
+                text(item.unit, RIGHT),
                 text(amount(item.unit_price), RIGHT),
                 text(f"{item.discount_percent.normalize():f}", RIGHT),
                 text(f"{item.tax_percent.normalize():f}", RIGHT),

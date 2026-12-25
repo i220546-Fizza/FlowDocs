@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { api, useAuth } from '../../app/auth';
 import { useToast } from '../../components/toast';
 import { Button, Card, DataTable, ErrorNote, Modal, PageHeader, Skeleton, Textarea } from '../../components/ui';
+import { EmailDelivery } from '../email/EmailDelivery';
 import { SendEmail } from '../email/SendEmail';
 import { PaymentList } from '../payments/PaymentList';
 import { RecordPayment } from '../payments/RecordPayment';
@@ -40,10 +41,10 @@ function View({ document: d }: { document: DocumentOut }) {
     mutationFn: (run: () => Promise<{ saved: DocumentOut; message: string }>) => run(),
     onSuccess: ({ saved, message }) => {
       queries.setQueryData(['document', saved.id], saved);
-      for (const key of ['documents', 'timeline']) void queries.invalidateQueries({ queryKey: [key] });
+      for (const key of ['documents', 'timeline', 'emails']) void queries.invalidateQueries({ queryKey: [key] });
       // A credit note changes the balance of its invoice.
       if (saved.source_id) void queries.invalidateQueries({ queryKey: ['document', saved.source_id] });
-      toast(message);
+      toast(saved.email_notice ? `${message} ${saved.email_notice}` : message, !!saved.email_notice);
       setVoiding(false);
       setRejecting(false);
       if (saved.id !== d.id) void navigate(`/documents/${saved.id}`);
@@ -73,6 +74,15 @@ function View({ document: d }: { document: DocumentOut }) {
   const manage = can('documents.manage');
   const [paying, setPaying] = useState(false);
   const approvedInvoice = d.doc_type === 'invoice' && d.lifecycle === 'approved';
+  const rules = useQuery({ queryKey: ['sending-rules'], queryFn: () => unwrap(api.GET('/api/v1/email/rules')), refetchOnMount: 'always' });
+  const sendable = d.doc_type === 'invoice' || d.doc_type === 'quotation' ? d.doc_type : null;
+  const needsApproval = sendable ? (rules.data?.[`${sendable}_needs_approval`] ?? true) : true;
+  const autoSend = sendable ? (rules.data?.[`${sendable}_auto_send`] ?? false) : false;
+  // Quotations are always sent on purpose. Invoices get their own Send action when no approval is needed.
+  const canSend =
+    !!rules.data && !!sendable && (d.lifecycle === 'draft' || pending) && can('email.send') &&
+    (needsApproval || pending ? can('documents.approve') && sendable === 'quotation' : manage);
+  const showApprove = (d.lifecycle === 'draft' || pending) && can('documents.approve') && !(canSend && !needsApproval && autoSend);
   const payments = useQuery({
     queryKey: ['payments', 'document', d.id],
     queryFn: () => unwrap(api.GET('/api/v1/payments', { params: { query: { document_id: d.id } } })),
@@ -88,14 +98,19 @@ function View({ document: d }: { document: DocumentOut }) {
           <>
             <Button variant="secondary" onClick={() => void openPdf()}>Open PDF</Button>
             {draft && manage && <Button variant="secondary" onClick={() => void navigate(`/documents/${d.id}/edit`)}>Edit</Button>}
-            {d.lifecycle === 'draft' && manage && !can('documents.approve') && (
-              <Button busy={act.isPending} onClick={() => run(() => api.POST('/api/v1/documents/{document_id}/submit', { ...path, body: { version: d.version } }), 'Sent for approval.')}>
+            {d.lifecycle === 'draft' && manage && needsApproval && (
+              <Button variant={can('documents.approve') ? 'secondary' : 'primary'} busy={act.isPending} onClick={() => run(() => api.POST('/api/v1/documents/{document_id}/submit', { ...path, body: { version: d.version } }), 'Sent for approval.')}>
                 Submit for approval
               </Button>
             )}
-            {(d.lifecycle === 'draft' || pending) && can('documents.approve') && (
+            {showApprove && (
               <Button busy={act.isPending} onClick={() => run(() => api.POST('/api/v1/documents/{document_id}/approve', { ...path, body: { version: d.version } }), `${info.one} approved.`)}>
-                Approve
+                {autoSend ? 'Approve and email' : 'Approve'}
+              </Button>
+            )}
+            {canSend && (
+              <Button variant={showApprove ? 'secondary' : 'primary'} busy={act.isPending} onClick={() => run(() => api.POST('/api/v1/documents/{document_id}/send', { ...path, body: { version: d.version } }), `Emailing the ${info.one.toLowerCase()}.`)}>
+                Send {info.one.toLowerCase()}
               </Button>
             )}
             {pending && can('documents.approve') && <Button variant="danger" onClick={() => setRejecting(true)}>Reject</Button>}
@@ -168,6 +183,7 @@ function View({ document: d }: { document: DocumentOut }) {
               <Button variant="danger" className="w-full" onClick={() => setVoiding(true)}>Void</Button>
             )}
           </Card>
+          {can('email.send') && <EmailDelivery documentId={d.id} />}
           <Card>
             <h2 className="mb-2 font-semibold">History</h2>
             <ErrorNote error={timeline.error} />

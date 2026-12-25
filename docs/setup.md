@@ -85,9 +85,19 @@ print yet.
 
 ## Email
 
-Document emails are queued and sent by the worker, so both the worker and the scheduler must be
-running. A company sets its sending mailbox under Email, using SMTP or Gmail. "Sent" means the mail
-server accepted the message; it does not prove that it reached the inbox.
+A company sets its sending mailbox under Email, Sending account. "Send test email" checks it at once.
+
+For Gmail over SMTP, choose "Fill in Gmail settings", use the full Gmail address as the From address
+and username, and use an App Password (Google Account, Security, 2-Step Verification, App
+passwords), not the normal password.
+
+By default, approving an invoice emails its PDF to the customer, and a quotation is emailed when
+someone chooses "Send quotation". Both, and whether approval is required, are set on the same page.
+"Sent" means the mail server accepted the message; it does not prove that it reached the inbox.
+
+The worker normally delivers, and the scheduler retries temporary failures. If Redis cannot be
+reached, the API sends the email itself, once, and shows the result; there are no automatic retries.
+If Redis is running but the worker is not, emails stay at "Waiting".
 
 Gmail needs a Google Cloud OAuth web client with the redirect address
 `<FLOWDOCS_PUBLIC_API_URL>/api/v1/email/google/callback` and the `gmail.send` scope. Google must

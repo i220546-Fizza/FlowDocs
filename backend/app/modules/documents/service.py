@@ -2,6 +2,7 @@
 
 import hashlib
 import uuid
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -244,7 +245,12 @@ def refresh_balance(context: Context, invoice_id: uuid.UUID) -> None:
         invoice.payment = "partial" if paid else "unpaid"
 
 
-def approve(context: Context, document_id: uuid.UUID, version: int) -> Document:
+def approve(
+    context: Context,
+    document_id: uuid.UUID,
+    version: int,
+    before_commit: Callable[[Document], None] | None = None,
+) -> Document:
     from app.modules.documents import approvals  # approvals builds on this module
 
     document = get(context, document_id, lock=True)
@@ -264,6 +270,8 @@ def approve(context: Context, document_id: uuid.UUID, version: int) -> Document:
     approvals.close(context, document, "approved")
     events.emit(context.db, context.company_id, "document.approved", document.id)
     event(context, document, "approved", number=document.number, total=str(document.total))
+    if before_commit:
+        before_commit(document)
     context.db.commit()
     context.db.refresh(document)
     return document

@@ -8,7 +8,7 @@ from sqlalchemy import and_, func, or_, select
 
 from app.core.config import get_settings
 from app.core.database import SessionLocal
-from app.modules.documents import approvals, money, pdf_source, service
+from app.modules.documents import approvals, money, pdf_source, sending, service
 from app.modules.documents.models import Document, DocumentEvent
 from app.modules.documents.schemas import (
     Convert,
@@ -32,7 +32,7 @@ from app.modules.identity.deps import Context, require
 from app.modules.identity.models import User
 from app.modules.parties.models import Customer, Vendor
 from app.modules.parties.router import like
-from app.workers.dispatch import dispatch_workflows
+from app.workers.dispatch import dispatch_email, dispatch_workflows
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 public = APIRouter(tags=["documents"])
@@ -213,6 +213,18 @@ def update_document(
     return detail(context, document)
 
 
+def after_approval(
+    context: Context,
+    tasks: BackgroundTasks,
+    result: tuple[Document, uuid.UUID | None, str],
+) -> DocumentOut:
+    document, email_id, notice = result
+    tasks.add_task(dispatch_workflows)
+    if email_id:
+        tasks.add_task(dispatch_email, context.company_id, email_id)
+    return detail(context, document).model_copy(update={"email_notice": notice})
+
+
 @router.post("/{document_id}/approve", response_model=DocumentOut, operation_id="approveDocument")
 def approve_document(
     document_id: uuid.UUID,
@@ -220,8 +232,18 @@ def approve_document(
     tasks: BackgroundTasks,
     context: Context = Depends(require("documents.approve")),
 ):
-    tasks.add_task(dispatch_workflows)
-    return detail(context, service.approve(context, document_id, body.version))
+    return after_approval(context, tasks, sending.approve(context, document_id, body.version))
+
+
+@router.post("/{document_id}/send", response_model=DocumentOut, operation_id="sendDocument")
+def send_document(
+    document_id: uuid.UUID,
+    body: Version,
+    tasks: BackgroundTasks,
+    context: Context = Depends(require("email.send")),
+):
+    """Approve and email a draft: an approver's action, unless the company needs no approval."""
+    return after_approval(context, tasks, sending.send(context, document_id, body.version))
 
 
 @router.post("/{document_id}/submit", response_model=DocumentOut, operation_id="submitDocument")

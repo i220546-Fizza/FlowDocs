@@ -1,5 +1,7 @@
 import uuid
 from datetime import UTC, datetime, timedelta
+from email.message import EmailMessage
+from email.utils import formataddr
 from typing import Annotated, Literal
 from urllib.parse import urlencode
 
@@ -10,10 +12,12 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 from sqlalchemy import func, select
 
+from app.core import ratelimit
 from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.core.secrets_box import seal
 from app.modules.audit import service as audit
+from app.modules.company.models import Company
 from app.modules.documents import pdf_source
 from app.modules.documents import service as documents
 from app.modules.documents.types import KINDS, DocType
@@ -56,6 +60,20 @@ class AccountOut(BaseModel):
     has_password: bool = False
     default_cc: list[str] = Field(default_factory=list)
     gmail_available: bool
+
+
+class TestResult(BaseModel):
+    sent: bool
+    detail: str
+
+
+class SendingRules(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    invoice_needs_approval: bool
+    invoice_auto_send: bool
+    quotation_needs_approval: bool
+    quotation_auto_send: bool
 
 
 class TemplateData(BaseModel):
@@ -157,7 +175,10 @@ def save_account(body: AccountIn, context: Context = Depends(require("company.ma
         context.db.add(account)
     moved = (account.provider, account.host, account.username) != ("smtp", body.host, body.username)
     if body.password:
-        account.secret = seal(body.password)
+        password = body.password
+        if body.host.lower() == "smtp.gmail.com":
+            password = "".join(password.split())  # Google shows App Passwords in spaced groups
+        account.secret = seal(password)
     elif moved:
         # A saved password must never be sent to a different server or user.
         account.secret = ""
@@ -176,6 +197,48 @@ def remove_account(context: Context = Depends(require("company.manage"))):
         context.db.delete(account)
         log_action(context, "email.account_removed")
         context.db.commit()
+
+
+@router.post(
+    "/account/test",
+    response_model=TestResult,
+    operation_id="testEmailAccount",
+    dependencies=[Depends(ratelimit.limit("email-test", 10, 600))],
+)
+def test_account(context: Context = Depends(require("company.manage"))):
+    """Sends a short message to the person asking, and says at once what happened."""
+    account = context.db.get(EmailAccount, context.company_id)
+    if not account:
+        raise HTTPException(409, "Save a sending account first.")
+    message = EmailMessage()
+    message["From"] = formataddr((account.from_name, account.from_email))
+    message["To"] = context.user.email
+    message["Subject"] = "FlowDocs test email"
+    message.set_content("Your FlowDocs sending account works.")
+    try:
+        providers.send(account, message)
+    except providers.SendError as error:
+        return TestResult(sent=False, detail=str(error))
+    return TestResult(sent=True, detail=f"Test email accepted for {context.user.email}.")
+
+
+def rules_of(context: Context) -> SendingRules:
+    return SendingRules.model_validate(context.db.get_one(Company, context.company_id))
+
+
+@router.get("/rules", response_model=SendingRules, operation_id="getSendingRules")
+def get_rules(context: Context = Depends(require("documents.view"))):
+    return rules_of(context)
+
+
+@router.put("/rules", response_model=SendingRules, operation_id="saveSendingRules")
+def save_rules(body: SendingRules, context: Context = Depends(require("company.manage"))):
+    company = context.db.get_one(Company, context.company_id)
+    for key, value in body.model_dump().items():
+        setattr(company, key, value)
+    log_action(context, "email.rules_saved", **body.model_dump())
+    context.db.commit()
+    return rules_of(context)
 
 
 @router.get("/templates", response_model=list[TemplateData], operation_id="listEmailTemplates")
