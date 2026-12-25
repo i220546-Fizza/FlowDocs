@@ -130,6 +130,8 @@ jobs:
           FLOWDOCS_ENCRYPTION_KEY=$(openssl rand -hex 32)
           FLOWDOCS_SMTP_HOST=smtp.invalid
           ENV
+      - name: Show what is listening on the web ports
+        run: sudo ss -ltnp | grep -E ':(80|443) ' || echo "nothing is using 80 or 443"
       - run: docker compose -f deploy/compose.yml up -d --build
       - name: Wait for the service
         run: |
