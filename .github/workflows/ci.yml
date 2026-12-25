@@ -130,6 +130,8 @@ jobs:
           FLOWDOCS_ENCRYPTION_KEY=$(openssl rand -hex 32)
           FLOWDOCS_SMTP_HOST=smtp.invalid
           ENV
+      - name: Show what is listening on the web ports
+        run: sudo ss -ltnp | grep -E ':(80|443) ' || echo "nothing is using 80 or 443"
       - run: docker compose -f deploy/compose.yml up -d --build
       - name: Wait for the service
         run: |
@@ -158,3 +160,10 @@ jobs:
           test "$(sql 'set role flowdocs; select count(*) from users' | tail -1)" = "0"
       - if: failure()
         run: docker compose -f deploy/compose.yml logs --no-color --tail 200
+
+  render-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the Render image and start it with throwaway data
+        run: deploy/render-smoke.sh
